@@ -24,17 +24,11 @@ from app.services.ingestion_service import ingest_batch_or_file
 router = APIRouter(prefix="/api", tags=["Suite FiscalCheck 360"])
 
 
-def validar_ruc_sunat(ruc: str) -> bool:
-    """Valida formato de 11 digitos, prefijos oficiales SUNAT (10,15,17,20) y digito verificador Modulo 11."""
+def validar_formato_ruc(ruc: str) -> bool:
+    """Valida 11 digitos numericos y prefijos SUNAT (10, 15, 17, 20)."""
     if not ruc or len(ruc) != 11 or not ruc.isdigit():
         return False
-    if ruc[:2] not in ("10", "15", "17", "20"):
-        return False
-    factores = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]
-    suma = sum(int(ruc[i]) * factores[i] for i in range(10))
-    residuo = 11 - (suma % 11)
-    digito = 0 if residuo == 11 else (1 if residuo == 10 else residuo)
-    return digito == int(ruc[10])
+    return ruc[:2] in ("10", "15", "17", "20")
 
 
 @router.get("/companies")
@@ -51,17 +45,17 @@ def create_company(
     session: Session = Depends(get_session),
 ) -> Company:
     ruc_clean = ruc.strip()
-    if not validar_ruc_sunat(ruc_clean):
+    if not validar_formato_ruc(ruc_clean):
         raise HTTPException(
             status_code=422,
-            detail="RUC inválido según algoritmo SUNAT (Módulo 11). Verifica los 11 dígitos.",
+            detail="El RUC debe tener exactamente 11 dígitos numéricos e iniciar con 10, 15, 17 o 20.",
         )
-    if len(razon_social.strip()) < 4:
-        raise HTTPException(status_code=422, detail="La Razón Social debe tener al menos 4 caracteres.")
+    if len(razon_social.strip()) < 3:
+        raise HTTPException(status_code=422, detail="Ingresa una Razón Social válida (mínimo 3 caracteres).")
 
     existing = session.exec(select(Company).where(Company.ruc == ruc_clean)).first()
     if existing:
-        raise HTTPException(status_code=400, detail="Esta empresa ya se encuentra registrada en el sistema.")
+        raise HTTPException(status_code=400, detail="Esta empresa ya se encuentra registrada.")
 
     comp = Company(
         ruc=ruc_clean,
@@ -97,10 +91,6 @@ def simulate_tax_contingency(
     tasa_interes_legal_anual: Decimal = Form(Decimal("2.45")),
     aplica_gradualidad_voluntaria: bool = Form(True),
 ) -> dict:
-    """
-    Estimador referencial (Seccion 3.6 Informe Entregable 2):
-    Separa TIM (tributo omitido) vs. Interes Legal Ley N. 31962 (multas desde 01/01/2024).
-    """
     if igv_observado < 0 or dias_atraso < 0:
         raise HTTPException(status_code=422, detail="Los montos y días no pueden ser negativos.")
 
@@ -153,9 +143,7 @@ def update_supplier_status(
     session.add(supplier)
     session.commit()
 
-    purchases = session.exec(
-        select(Purchase).where(Purchase.supplier_id == supplier.id)
-    ).all()
+    purchases = session.exec(select(Purchase).where(Purchase.supplier_id == supplier.id)).all()
     for p in purchases:
         evaluate_purchase(session, p)
 
@@ -170,9 +158,7 @@ def list_purchases(company_id: int = 1, session: Session = Depends(get_session))
     output = []
     for p in purchases:
         supplier = session.get(Supplier, p.supplier_id) if p.supplier_id else None
-        alerts = session.exec(
-            select(ValidationResult).where(ValidationResult.purchase_id == p.id)
-        ).all()
+        alerts = session.exec(select(ValidationResult).where(ValidationResult.purchase_id == p.id)).all()
         sire_status = (
             "ACEPTAR EN RCE" if p.nivel_riesgo.value == "VERDE"
             else "COMPLEMENTAR SUSTENTO" if p.nivel_riesgo.value == "AMARILLO"
@@ -250,17 +236,17 @@ def create_manual_purchase(
     session: Session = Depends(get_session),
 ) -> dict:
     ruc_clean = ruc_proveedor.strip()
-    if not validar_ruc_sunat(ruc_clean):
+    if not validar_formato_ruc(ruc_clean):
         raise HTTPException(
             status_code=422,
-            detail="RUC de proveedor inválido según dígito verificador SUNAT (Módulo 11).",
+            detail="El RUC del proveedor debe tener 11 dígitos e iniciar con 10, 15, 17 o 20.",
         )
     if base_imponible <= 0 or importe_total <= 0:
         raise HTTPException(status_code=422, detail="La base imponible y el importe total deben ser mayores a cero.")
     if not serie.strip().isalnum() or len(serie.strip()) != 4:
         raise HTTPException(status_code=422, detail="La serie electrónica debe tener 4 caracteres (ej. F001 o E001).")
     if not numero.strip().isdigit() or len(numero.strip()) > 8:
-        raise HTTPException(status_code=422, detail="El correlativo del comprobante debe ser numérico (máx. 8 dígitos).")
+        raise HTTPException(status_code=422, detail="El número del comprobante debe ser numérico (máx. 8 dígitos).")
 
     supplier = session.exec(
         select(Supplier).where(Supplier.company_id == company_id, Supplier.ruc == ruc_clean)
@@ -277,6 +263,11 @@ def create_manual_purchase(
         session.add(supplier)
         session.commit()
         session.refresh(supplier)
+    else:
+        supplier.estado_contribuyente = estado_proveedor.upper()
+        supplier.condicion_domicilio = condicion_proveedor.upper()
+        session.add(supplier)
+        session.commit()
 
     purchase = Purchase(
         company_id=company_id,
