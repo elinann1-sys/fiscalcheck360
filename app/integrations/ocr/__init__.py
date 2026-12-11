@@ -1,0 +1,1 @@
+"""Lectura óptica de documentos."""
