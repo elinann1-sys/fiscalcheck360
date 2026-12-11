@@ -24,8 +24,8 @@ from app.services.ingestion_service import ingest_batch_or_file
 router = APIRouter(prefix="/api", tags=["Suite FiscalCheck 360"])
 
 
-def validar_ruc_peruano(ruc: str) -> bool:
-    """Valida longitud de 11 digitos, prefijo SUNAT (10, 15, 17, 20) y digito verificador modulo 11."""
+def validar_ruc_sunat(ruc: str) -> bool:
+    """Valida formato de 11 digitos, prefijos oficiales SUNAT (10,15,17,20) y digito verificador Modulo 11."""
     if not ruc or len(ruc) != 11 or not ruc.isdigit():
         return False
     if ruc[:2] not in ("10", "15", "17", "20"):
@@ -47,28 +47,40 @@ def create_company(
     ruc: str = Form(...),
     razon_social: str = Form(...),
     regimen_tributario: str = Form("RMT - Régimen MYPE Tributario"),
-    actividad_economica: str = Form("Actividad comercial MYPE Trujillo"),
+    actividad_economica: str = Form("Comercio y servicios MYPE - Trujillo"),
     session: Session = Depends(get_session),
 ) -> Company:
     ruc_clean = ruc.strip()
-    if len(ruc_clean) != 11 or not ruc_clean.isdigit() or ruc_clean[:2] not in ("10", "15", "17", "20"):
+    if not validar_ruc_sunat(ruc_clean):
         raise HTTPException(
             status_code=422,
-            detail="RUC inválido: debe tener 11 dígitos numéricos e iniciar con 10, 15, 17 o 20.",
+            detail="RUC inválido según algoritmo SUNAT (Módulo 11). Verifica los 11 dígitos.",
         )
+    if len(razon_social.strip()) < 4:
+        raise HTTPException(status_code=422, detail="La Razón Social debe tener al menos 4 caracteres.")
+
     existing = session.exec(select(Company).where(Company.ruc == ruc_clean)).first()
     if existing:
-        raise HTTPException(status_code=400, detail="Ya existe una empresa registrada con ese RUC.")
+        raise HTTPException(status_code=400, detail="Esta empresa ya se encuentra registrada en el sistema.")
 
     comp = Company(
         ruc=ruc_clean,
         razon_social=razon_social.strip().upper(),
         regimen_tributario=regimen_tributario,
-        actividad_economica=actividad_economica,
+        actividad_economica=actividad_economica.strip(),
     )
     session.add(comp)
     session.commit()
     session.refresh(comp)
+
+    session.add(
+        AuditLog(
+            company_id=comp.id,
+            accion="ALTA_EMPRESA",
+            detalle=f"Entidad {comp.razon_social} (RUC {comp.ruc}) registrada en entorno multiempresa.",
+        )
+    )
+    session.commit()
     return comp
 
 
@@ -86,8 +98,8 @@ def simulate_tax_contingency(
     aplica_gradualidad_voluntaria: bool = Form(True),
 ) -> dict:
     """
-    Estimador referencial segun Seccion 3.6 del Informe Entregable 2:
-    Diferencia TIM (deuda tributaria) vs Interes Legal Ley N. 31962 (multas desde 01/01/2024).
+    Estimador referencial (Seccion 3.6 Informe Entregable 2):
+    Separa TIM (tributo omitido) vs. Interes Legal Ley N. 31962 (multas desde 01/01/2024).
     """
     if igv_observado < 0 or dias_atraso < 0:
         raise HTTPException(status_code=422, detail="Los montos y días no pueden ser negativos.")
@@ -106,7 +118,7 @@ def simulate_tax_contingency(
     ahorro_preventivo = (multa_base - multa_rebajada).quantize(Decimal("0.01"))
 
     return {
-        "advertencia_legal": "ESCENARIO REFERENCIAL — NO CONSTITUYE DETERMINACIÓN TRIBUTARIA OFICIAL",
+        "advertencia_legal": "ESCENARIO REFERENCIAL — NO CONSTITUYE DETERMINACIÓN TRIBUTARIA",
         "igv_observado": float(igv_observado),
         "interes_moratorio_tim_tributo": float(interes_tributo),
         "multa_art_178_1_base": float(multa_base),
@@ -121,7 +133,7 @@ def simulate_tax_contingency(
 @router.get("/suppliers")
 def list_suppliers(company_id: int = 1, session: Session = Depends(get_session)) -> list[Supplier]:
     return list(
-        session.exec(select(Supplier).where(Supplier.company_id == company_id)).all()
+        session.exec(select(Supplier).where(Supplier.company_id == company_id).order_by(Supplier.id.desc())).all()
     )
 
 
@@ -179,6 +191,7 @@ def list_purchases(company_id: int = 1, session: Session = Depends(get_session))
                 "descripcion_operacion": p.descripcion_operacion,
                 "nivel_riesgo": p.nivel_riesgo.value,
                 "accion_sire": sire_status,
+                "revisado_contador": p.revisado_por_contador,
                 "sustentos": {
                     "orden_compra": p.tiene_orden_compra,
                     "guia_remision": p.tiene_guia_remision,
@@ -237,12 +250,17 @@ def create_manual_purchase(
     session: Session = Depends(get_session),
 ) -> dict:
     ruc_clean = ruc_proveedor.strip()
-    if len(ruc_clean) != 11 or not ruc_clean.isdigit() or ruc_clean[:2] not in ("10", "15", "17", "20"):
-        raise HTTPException(status_code=422, detail="El RUC del proveedor debe tener 11 dígitos válidos (prefijo 10, 15, 17 o 20).")
+    if not validar_ruc_sunat(ruc_clean):
+        raise HTTPException(
+            status_code=422,
+            detail="RUC de proveedor inválido según dígito verificador SUNAT (Módulo 11).",
+        )
     if base_imponible <= 0 or importe_total <= 0:
         raise HTTPException(status_code=422, detail="La base imponible y el importe total deben ser mayores a cero.")
     if not serie.strip().isalnum() or len(serie.strip()) != 4:
-        raise HTTPException(status_code=422, detail="La serie del comprobante electrónico debe tener 4 caracteres (ej. F001 o E001).")
+        raise HTTPException(status_code=422, detail="La serie electrónica debe tener 4 caracteres (ej. F001 o E001).")
+    if not numero.strip().isdigit() or len(numero.strip()) > 8:
+        raise HTTPException(status_code=422, detail="El correlativo del comprobante debe ser numérico (máx. 8 dígitos).")
 
     supplier = session.exec(
         select(Supplier).where(Supplier.company_id == company_id, Supplier.ruc == ruc_clean)
@@ -303,7 +321,7 @@ async def upload_and_evaluate(
     if not content:
         raise HTTPException(status_code=400, detail="El archivo enviado está vacío.")
     if len(content) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="El archivo supera el límite preventivo de 10 MB.")
+        raise HTTPException(status_code=413, detail="El archivo supera el límite de seguridad de 10 MB.")
 
     try:
         return ingest_batch_or_file(
@@ -331,7 +349,7 @@ def remediate_purchase_support(
     tiene_acta_conformidad: bool = Form(True),
     tiene_evidencia_pago: bool = Form(True),
     medio_pago_bancarizado: str = Form("Transferencia Bancaria Subsanada"),
-    comentario_contador: str = Form("Expediente verificado y subsanado por el área contable."),
+    comentario_contador: str = Form("Expediente revisado, sustentado y aprobado por el contador responsable."),
     session: Session = Depends(get_session),
 ) -> dict:
     purchase = session.get(Purchase, purchase_id)
@@ -342,14 +360,14 @@ def remediate_purchase_support(
     purchase.tiene_guia_remision = tiene_guia_remision
     purchase.tiene_acta_conformidad = tiene_acta_conformidad
     purchase.tiene_evidencia_pago = tiene_evidencia_pago
-    purchase.medio_pago_bancarizado = medio_pago_bancarizado
+    purchase.medio_pago_bancarizado = medio_pago_bancarizado.strip()
     purchase.revisado_por_contador = True
     session.add(purchase)
     session.commit()
 
     findings = evaluate_purchase(session, purchase)
     for f in findings:
-        f.comentario_contador = comentario_contador
+        f.comentario_contador = comentario_contador.strip()
         if f.rule_id == "IGV-OK-000":
             f.estado_accion = AlertActionStatus.SUBSANADO
         session.add(f)

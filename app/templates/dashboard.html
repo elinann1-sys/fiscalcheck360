@@ -3,95 +3,189 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FiscalCheck 360 | Control Tributario Preventivo IGV — MYPE</title>
+  <title>FiscalCheck 360 Enterprise | Sistema de Control Preventivo IGV — MYPE</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
 </head>
 <body class="bg-[#060B19] text-slate-100 min-h-screen antialiased">
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-5 py-3 rounded-xl shadow-2xl text-xs font-bold border bg-emerald-600 text-white border-emerald-400">
-    <span id="toast-msg">Listo</span>
+
+  <!-- TOAST DE NOTIFICACIÓN -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-5 py-3.5 rounded-xl shadow-2xl text-xs font-bold border">
+    <span id="toast-msg">Operación procesada</span>
   </div>
 
-  <!-- MODAL NUEVA EMPRESA -->
-  <div id="company-modal" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="text-base font-bold text-white">Registrar Nueva Empresa MYPE</h3>
-        <button onclick="closeCompanyModal()" class="text-slate-400 hover:text-white font-bold">✕</button>
+  <!-- MODAL NUEVA EMPRESA (MULTIEMPRESA) -->
+  <div id="company-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Alta de Empresa MYPE</h3>
+          <p class="text-[11px] text-slate-400">Entorno multiempresa independiente con auditoría aislada</p>
+        </div>
+        <button onclick="closeCompanyModal()" class="text-slate-400 hover:text-white font-bold text-sm">✕</button>
       </div>
       <form id="new-company-form" class="space-y-3 text-xs">
-        <input type="text" name="ruc" required maxlength="11" pattern="[0-9]{11}" placeholder="RUC (11 dígitos SUNAT)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
-        <input type="text" name="razon_social" required placeholder="Razón Social" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
-        <select name="regimen_tributario" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white">
-          <option value="RMT - Régimen MYPE Tributario">RMT - Régimen MYPE Tributario</option>
-          <option value="RER - Régimen Especial de Renta">RER - Régimen Especial de Renta</option>
-          <option value="RG - Régimen General">RG - Régimen General</option>
-        </select>
-        <input type="text" name="actividad_economica" value="Comercio y servicios MYPE - Trujillo" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
-        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl">Crear Empresa y Activar</button>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">RUC SUNAT (11 dígitos con Módulo 11)</label>
+          <input type="text" name="ruc" id="new-comp-ruc" oninput="checkRucInput(this, 'comp-ruc-hint')" required maxlength="11" placeholder="Ej. 20601234567" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+          <p id="comp-ruc-hint" class="text-[11px] text-slate-400 mt-1">Debe iniciar con 10, 15, 17 o 20 y pasar dígito verificador.</p>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Razón Social / Denominación</label>
+          <input type="text" name="razon_social" required placeholder="Ej. CONFECCIONES Y TEXTILES TRUJILLO S.A.C." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Régimen Tributario</label>
+          <select name="regimen_tributario" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white">
+            <option value="RMT - Régimen MYPE Tributario">RMT - Régimen MYPE Tributario</option>
+            <option value="RER - Régimen Especial de Renta">RER - Régimen Especial de Renta</option>
+            <option value="RG - Régimen General">RG - Régimen General</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Actividad Económica Principal</label>
+          <input type="text" name="actividad_economica" value="Comercio y servicios MYPE - Trujillo" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+        </div>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition">Registrar Empresa y Activar Entorno</button>
       </form>
     </div>
   </div>
 
-  <!-- LOGIN CORPORATIVO -->
-  <div id="login-screen" class="fixed inset-0 z-40 bg-[#060B19] flex items-center justify-center p-4">
-    <div class="max-w-3xl w-full grid grid-cols-1 md:grid-cols-2 bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
-      <div class="p-8 bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 flex flex-col justify-between border-r border-slate-800">
-        <div class="space-y-3">
-          <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-bold">HACKATHON TRIBUTARIO UPAO 2026</span>
-          <h1 class="text-2xl font-extrabold text-white">FiscalCheck 360</h1>
-          <p class="text-xs text-slate-300">Control tributario preventivo del crédito fiscal IGV para las MYPE de Trujillo. Verificación triple: proveedor, comprobante y sustento documental.</p>
+  <!-- MODAL DE SUBSANACIÓN PROFESIONAL -->
+  <div id="remediate-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Subsanación de Sustento Documental</h3>
+          <p id="rem-subtitle" class="text-[11px] text-slate-400">Acredita los documentos faltantes y registra el dictamen del contador</p>
         </div>
-        <div class="text-[11px] text-slate-400 space-y-1 pt-4 border-t border-slate-800">
-          <p>• Arts. 18, 19 y 44 TUO Ley del IGV</p>
-          <p>• Ley de Bancarización N.° 28194</p>
-          <p>• Estimador TIM vs. Ley N.° 31962</p>
+        <button onclick="closeRemediateModal()" class="text-slate-400 hover:text-white font-bold text-sm">✕</button>
+      </div>
+      <form id="remediate-form" class="space-y-3 text-xs">
+        <input type="hidden" id="rem-purchase-id" />
+        <div class="grid grid-cols-2 gap-2.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800">
+          <label class="flex items-center gap-2"><input type="checkbox" id="rem-oc" checked /> Orden de Compra / Servicio</label>
+          <label class="flex items-center gap-2"><input type="checkbox" id="rem-guia" checked /> Guía de Remisión Remitente</label>
+          <label class="flex items-center gap-2"><input type="checkbox" id="rem-acta" checked /> Acta Conformidad / Entregable</label>
+          <label class="flex items-center gap-2"><input type="checkbox" id="rem-pago" checked /> Voucher Medio de Pago</label>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Medio de Pago Bancarizado (Ley N.° 28194)</label>
+          <input type="text" id="rem-medio" value="Transferencia Interbancaria CCI Verificada" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-white" />
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Sustento Técnico del Contador Revisor</label>
+          <textarea id="rem-comentario" rows="2" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-white">Expediente verificado: se adjuntó medio de pago bancarizado y conformidad de recepción antes de cierre SIRE.</textarea>
+        </div>
+        <button type="submit" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 rounded-xl transition">Guardar Sustento y Reevaluar Riesgo</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PANTALLA DE ACCESO TIPO SISTEMA -->
+  <div id="login-screen" class="fixed inset-0 z-40 bg-[#060B19] flex items-center justify-center p-4">
+    <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
+      <div class="p-8 md:p-10 bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 flex flex-col justify-between border-r border-slate-800">
+        <div class="space-y-4">
+          <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold">
+            HACKATHON TRIBUTARIO UPAO 2026 · EJE 5
+          </span>
+          <h1 class="text-2xl md:text-3xl font-extrabold text-white leading-tight">
+            FiscalCheck 360 Enterprise
+          </h1>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Plataforma multiempresa de auditoría preventiva del crédito fiscal IGV para las MYPE de Trujillo. Implementa revisión triple (Proveedor, Comprobante y Sustento) antes del registro en SIRE RCE.
+          </p>
+        </div>
+        <div class="space-y-1.5 pt-6 border-t border-slate-800 text-[11px] text-slate-400">
+          <p class="text-slate-200 font-semibold">✓ Validación algorítmica RUC SUNAT (Módulo 11) y XML UBL 2.1</p>
+          <p class="text-slate-200 font-semibold">✓ Control Arts. 18, 19 y 44 TUO IGV y Ley N.° 28194</p>
+          <p class="text-slate-200 font-semibold">✓ Estimador Referencial: TIM vs. Interés Legal Ley N.° 31962</p>
         </div>
       </div>
-      <div class="p-8 flex flex-col justify-center space-y-4 text-xs">
-        <h2 class="text-lg font-extrabold text-white">Ingreso al Sistema</h2>
-        <div>
-          <label class="block text-slate-300 font-semibold mb-1">Empresa Contribuyente</label>
-          <select id="login-company" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white"></select>
+
+      <div class="p-8 md:p-10 flex flex-col justify-center space-y-5 text-xs">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center font-extrabold text-white text-lg">FC</div>
+          <div>
+            <h2 class="text-lg font-extrabold text-white">Acceso al Sistema Contable</h2>
+            <p class="text-slate-400">Selecciona la empresa contribuyente y tu perfil operativo</p>
+          </div>
         </div>
+
         <div>
-          <label class="block text-slate-300 font-semibold mb-1">Perfil de Usuario</label>
-          <select id="login-role" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white">
-            <option value="CPC Ever Liñán Nicasio · Contador Revisor">CPC Ever Liñán Nicasio — Contador Revisor</option>
-            <option value="Claudia Otiniano Flores · Administración">Claudia Otiniano Flores — Administración</option>
+          <label class="block text-slate-300 font-semibold mb-1">Empresa Auditada (Multiempresa)</label>
+          <select id="login-company" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-semibold"></select>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Usuario / Rol de Control Interno</label>
+          <select id="login-role" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white">
+            <option value="CPC Ever Liñán Nicasio · Contador Revisor">CPC Ever Liñán Nicasio — Contador Revisor (Aprobador)</option>
+            <option value="Claudia Otiniano Flores · Administración">Claudia Otiniano Flores — Administración / Compras</option>
             <option value="Manuel Cueva Castillo · Asistente Contable">Manuel Cueva Castillo — Asistente Contable</option>
             <option value="Rosa Rojas Barrios · Auditoría Preventiva">Rosa Rojas Barrios — Auditoría Preventiva</option>
           </select>
         </div>
-        <button onclick="enterApp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl">Iniciar Sesión →</button>
+
+        <button onclick="enterApp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-lg">
+          Ingresar al Entorno Tributario →
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- APP SHELL -->
+  <!-- SHELL PRINCIPAL DEL SISTEMA -->
   <div id="app-shell" class="hidden min-h-screen flex">
+
+    <!-- SIDEBAR -->
     <aside class="w-64 bg-[#0A1022] border-r border-slate-800 flex flex-col justify-between shrink-0">
       <div class="p-5 space-y-6">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center font-extrabold text-white">FC</div>
           <div>
             <p class="font-extrabold text-white text-sm">FiscalCheck <span class="text-emerald-400">360</span></p>
-            <p class="text-[10px] text-slate-400 uppercase font-semibold">Multiempresa · Trujillo</p>
+            <p class="text-[10px] text-slate-400 uppercase font-semibold">Enterprise · Trujillo</p>
           </div>
         </div>
+
         <nav class="space-y-1 text-xs">
-          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold text-left">1. Panel Ejecutivo</button>
-          <button onclick="switchTab('ingesta')" id="nav-ingesta" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">2. Carga XML / PDF / ZIP</button>
-          <button onclick="switchTab('compras')" id="nav-compras" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left"><span>3. Revisión Triple</span><span id="badge-criticos" class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[10px] font-bold">0</span></button>
-          <button onclick="switchTab('sire')" id="nav-sire" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">4. Pre-Cierre SIRE (RCE)</button>
-          <button onclick="switchTab('estimador')" id="nav-estimador" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">5. Estimador Contingencias</button>
-          <button onclick="switchTab('proveedores')" id="nav-proveedores" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">6. Padrón Proveedores</button>
-          <button onclick="switchTab('auditoria')" id="nav-auditoria" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">7. Bitácora Inmutable</button>
+          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold text-left">
+            <span>1. Panel Ejecutivo</span>
+          </button>
+          <button onclick="switchTab('ingesta')" id="nav-ingesta" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
+            <span>2. Carga XML / PDF / ZIP</span>
+          </button>
+          <button onclick="switchTab('compras')" id="nav-compras" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
+            <span>3. Revisión Triple</span>
+            <span id="badge-criticos" class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[10px] font-bold">0</span>
+          </button>
+          <button onclick="switchTab('sire')" id="nav-sire" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
+            <span>4. Pre-Cierre SIRE (RCE)</span>
+          </button>
+          <button onclick="switchTab('estimador')" id="nav-estimador" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
+            <span>5. Estimador Ley 31962</span>
+          </button>
+          <button onclick="switchTab('proveedores')" id="nav-proveedores" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
+            <span>6. Padrón Proveedores</span>
+          </button>
+          <button onclick="switchTab('auditoria')" id="nav-auditoria" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
+            <span>7. Bitácora Inmutable</span>
+          </button>
         </nav>
       </div>
+
       <div class="p-4 border-t border-slate-800 space-y-2 bg-slate-950/50">
-        <a id="btn-export-pdf" href="/api/export/dictamen.pdf?company_id=1" target="_blank" class="block w-full text-center bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 px-3 rounded-xl">Descargar Dictamen PDF</a>
-        <a id="btn-export-csv" href="/api/export/report.csv?company_id=1" class="block w-full text-center bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 px-3 rounded-xl">Exportar Papel Trabajo (.CSV)</a>
+        <a id="btn-export-pdf" href="/api/export/dictamen.pdf?company_id=1" target="_blank" class="block w-full text-center bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition">
+          Descargar Dictamen PDF
+        </a>
+        <a id="btn-export-csv" href="/api/export/report.csv?company_id=1" class="block w-full text-center bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 px-3 rounded-xl transition">
+          Papel de Trabajo (.CSV)
+        </a>
         <div class="pt-2 flex items-center justify-between text-[11px] text-slate-400">
           <span id="active-user-label" class="font-semibold text-slate-200 truncate max-w-[140px]"></span>
           <button onclick="logoutApp()" class="text-rose-400 hover:underline font-bold">Salir</button>
@@ -99,19 +193,31 @@
       </div>
     </aside>
 
+    <!-- ÁREA DE TRABAJO -->
     <div class="flex-1 flex flex-col min-w-0">
+      <!-- BARRA SUPERIOR MULTIEMPRESA -->
       <header class="bg-[#0A1022] border-b border-slate-800 px-8 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
         <div class="flex flex-wrap items-center gap-3">
           <div>
-            <label class="block text-[10px] uppercase font-bold text-slate-400">Empresa Activa (Multiempresa)</label>
-            <select id="header-company-select" onchange="changeActiveCompany(this.value)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white mt-0.5"></select>
+            <label class="block text-[10px] uppercase font-bold text-slate-400">Empresa Activa (Selector Multiempresa)</label>
+            <select id="header-company-select" onchange="changeActiveCompany(this.value)" class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-1.5 text-xs font-bold text-white mt-0.5"></select>
           </div>
-          <button onclick="openCompanyModal()" class="mt-3.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold border border-slate-700">+ Nueva Empresa</button>
+          <button onclick="openCompanyModal()" class="mt-3.5 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold border border-slate-700 transition">
+            + Nueva Empresa
+          </button>
         </div>
-        <button onclick="switchTab('ingesta')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">+ Registrar / Cargar Compra</button>
+
+        <div class="flex items-center gap-2.5">
+          <a href="/docs" target="_blank" class="px-3 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800">API Docs</a>
+          <button onclick="switchTab('ingesta')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">
+            + Registrar / Cargar Compra
+          </button>
+        </div>
       </header>
 
       <main class="p-8 space-y-6 max-w-7xl w-full mx-auto">
+
+        <!-- TAB 1: DASHBOARD -->
         <section id="tab-dashboard" class="tab-panel space-y-6">
           <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
@@ -135,9 +241,11 @@
               <p class="text-xs text-rose-300/80 mt-1">Riesgo de reparo tributario</p>
             </div>
           </div>
+
           <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 text-xs text-slate-300">
-            <strong>Aviso Metodológico (Sección 3.5):</strong> El semáforo rojo indica revisión prioritaria por inconsistencia documental o estado del emisor; no constituye declaración de fraude ni sustituye el análisis de fehaciencia (Art. 44 TUO IGV).
+            <strong>Alcance Preventivo (Sección 3.5):</strong> El semáforo rojo indica revisión prioritaria por inconsistencia documental o estado del emisor; no constituye declaración de fraude ni sustituye el análisis de fehaciencia (Art. 44 TUO IGV).
           </div>
+
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
               <h3 class="text-sm font-bold text-white mb-4">Distribución del Crédito Fiscal Evaluado (S/)</h3>
@@ -150,9 +258,11 @@
           </div>
         </section>
 
+        <!-- TAB 2: INGESTA -->
         <section id="tab-ingesta" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <h3 class="text-base font-extrabold text-white">1. Carga Documental (XML, PDF, Imagen o Lote ZIP)</h3>
+            <h3 class="text-base font-extrabold text-white">1. Carga Documental (XML UBL 2.1, PDF, Imagen o Lote ZIP)</h3>
+            <p class="text-xs text-slate-400">Prioriza datos estructurados XML SUNAT. Los PDF o imágenes muestran nivel de confianza OCR y exigen confirmación humana.</p>
             <form id="upload-form" class="space-y-4 text-xs">
               <input type="file" name="file" accept=".xml,.pdf,.png,.jpg,.jpeg,.zip" required class="w-full text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white bg-slate-950 border border-slate-700 rounded-xl p-1.5" />
               <div class="grid grid-cols-2 gap-3">
@@ -174,11 +284,16 @@
           </div>
 
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <h3 class="text-base font-extrabold text-white">2. Registro Asistido (Validación RUC, Serie e IGV)</h3>
+            <h3 class="text-base font-extrabold text-white">2. Registro Asistido (Validación RUC SUNAT, Serie e IGV)</h3>
             <form id="manual-form" class="space-y-3 text-xs">
               <div class="grid grid-cols-2 gap-3">
-                <input type="text" name="ruc_proveedor" placeholder="RUC (11 dígitos)" required maxlength="11" pattern="[0-9]{11}" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
-                <input type="text" name="razon_social_proveedor" placeholder="Razón Social Proveedor" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+                <div>
+                  <input type="text" name="ruc_proveedor" id="m-ruc" oninput="checkRucInput(this, 'm-ruc-hint')" placeholder="RUC (11 dígitos SUNAT)" required maxlength="11" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+                  <p id="m-ruc-hint" class="text-[10px] text-slate-400 mt-1">Validación Módulo 11 SUNAT</p>
+                </div>
+                <div>
+                  <input type="text" name="razon_social_proveedor" placeholder="Razón Social Proveedor" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <select name="estado_proveedor" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
@@ -192,7 +307,7 @@
               </div>
               <div class="grid grid-cols-3 gap-3">
                 <input type="text" name="serie" placeholder="Serie (F001)" required maxlength="4" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white uppercase" />
-                <input type="text" name="numero" placeholder="Número" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+                <input type="text" name="numero" placeholder="Número (000123)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
                 <input type="date" name="fecha_emision" value="2026-12-11" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
               </div>
               <div class="grid grid-cols-3 gap-3">
@@ -219,6 +334,7 @@
           </div>
         </section>
 
+        <!-- TAB 3: COMPRAS -->
         <section id="tab-compras" class="tab-panel hidden space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-4">
             <div class="flex flex-wrap gap-2">
@@ -232,6 +348,7 @@
           <div id="purchases-list" class="space-y-4"></div>
         </section>
 
+        <!-- TAB 4: SIRE -->
         <section id="tab-sire" class="tab-panel hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
           <h3 class="text-base font-extrabold text-white">Clasificación Preventiva Pre-SIRE (Registro de Compras Electrónico — RCE)</h3>
           <div class="overflow-x-auto">
@@ -251,9 +368,11 @@
           </div>
         </section>
 
+        <!-- TAB 5: ESTIMADOR LEY 31962 -->
         <section id="tab-estimador" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
             <h3 class="text-base font-extrabold text-white">Estimador de Contingencias (TIM vs. Interés Legal Ley N.° 31962)</h3>
+            <p class="text-xs text-slate-400">Calcula por separado la TIM aplicada al tributo omitido y el Interés Legal (Ley N.° 31962, desde el 01/01/2024) aplicado a eventuales multas.</p>
             <form id="sim-form" class="space-y-3 text-xs">
               <div>
                 <label class="block text-slate-300 font-semibold mb-1">IGV Potencialmente Observado (S/)</label>
@@ -288,11 +407,13 @@
           </div>
         </section>
 
+        <!-- TAB 6: PROVEEDORES -->
         <section id="tab-proveedores" class="tab-panel hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
           <h3 class="text-base font-extrabold text-white">Padrón Preventivo de Proveedores</h3>
           <div id="suppliers-list" class="space-y-3"></div>
         </section>
 
+        <!-- TAB 7: AUDITORÍA -->
         <section id="tab-auditoria" class="tab-panel hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
           <h3 class="text-base font-extrabold text-white">Bitácora Inmutable de Auditoría</h3>
           <div id="audit-list" class="space-y-2.5 text-xs text-slate-300"></div>
@@ -316,10 +437,38 @@
       PENDIENTE: 'bg-slate-700 text-slate-300 border-slate-600'
     };
 
+    function validarRucModulo11(ruc) {
+      if (!/^\d{11}$/.test(ruc)) return false;
+      if (!['10', '15', '17', '20'].includes(ruc.slice(0, 2))) return false;
+      const factores = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+      let suma = 0;
+      for (let i = 0; i < 10; i++) suma += parseInt(ruc[i], 10) * factores[i];
+      const residuo = 11 - (suma % 11);
+      const digito = residuo === 11 ? 0 : (residuo === 10 ? 1 : residuo);
+      return digito === parseInt(ruc[10], 10);
+    }
+
+    function checkRucInput(inputEl, hintId) {
+      const val = inputEl.value.trim();
+      const hint = document.getElementById(hintId);
+      if (val.length < 11) {
+        hint.textContent = `Faltan ${11 - val.length} dígitos...`;
+        hint.className = 'text-[10px] text-slate-400 mt-1';
+        return;
+      }
+      if (validarRucModulo11(val)) {
+        hint.textContent = '✓ RUC válido según algoritmo Módulo 11 SUNAT';
+        hint.className = 'text-[10px] text-emerald-400 font-semibold mt-1';
+      } else {
+        hint.textContent = '✕ Dígito verificador RUC inválido';
+        hint.className = 'text-[10px] text-rose-400 font-semibold mt-1';
+      }
+    }
+
     function showToast(msg, isError = false) {
       const t = document.getElementById('toast');
       document.getElementById('toast-msg').textContent = msg;
-      t.className = 'fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-2xl text-xs font-bold border ' + (isError ? 'bg-rose-600 text-white border-rose-400' : 'bg-emerald-600 text-white border-emerald-400');
+      t.className = 'fixed bottom-5 right-5 z-50 px-5 py-3.5 rounded-xl shadow-2xl text-xs font-bold border ' + (isError ? 'bg-rose-600 text-white border-rose-400' : 'bg-emerald-600 text-white border-emerald-400');
       t.classList.remove('hidden');
       setTimeout(() => t.classList.add('hidden'), 4000);
     }
@@ -350,6 +499,13 @@
 
     function openCompanyModal() { document.getElementById('company-modal').classList.remove('hidden'); }
     function closeCompanyModal() { document.getElementById('company-modal').classList.add('hidden'); }
+
+    function openRemediateModal(purchaseId, comprobante) {
+      document.getElementById('rem-purchase-id').value = purchaseId;
+      document.getElementById('rem-subtitle').textContent = 'Expediente: ' + comprobante;
+      document.getElementById('remediate-modal').classList.remove('hidden');
+    }
+    function closeRemediateModal() { document.getElementById('remediate-modal').classList.add('hidden'); }
 
     async function changeActiveCompany(newId) {
       activeCompanyId = Number(newId);
@@ -482,7 +638,7 @@
             <div class="text-right">
               <p class="text-xs text-slate-400">Base: ${p.moneda} ${p.base_imponible.toFixed(2)} | Total: ${p.moneda} ${p.importe_total.toFixed(2)}</p>
               <p class="text-sm font-extrabold text-emerald-400">IGV: ${p.moneda} ${p.igv.toFixed(2)}</p>
-              ${p.nivel_riesgo !== 'VERDE' ? `<button onclick="remediatePurchase(${p.id})" class="mt-2 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Subsanar Sustento</button>` : ''}
+              ${p.nivel_riesgo !== 'VERDE' ? `<button onclick="openRemediateModal(${p.id}, '${p.comprobante}')" class="mt-2 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Subsanar Sustento</button>` : ''}
             </div>
           </div>
           <div class="space-y-2">
@@ -520,17 +676,21 @@
       `).join('') : '<p class="text-xs text-slate-400">Sin registros en bitácora.</p>';
     }
 
-    async function remediatePurchase(id) {
+    document.getElementById('remediate-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('rem-purchase-id').value;
       const fd = new FormData();
-      fd.append('tiene_orden_compra', 'true');
-      fd.append('tiene_guia_remision', 'true');
-      fd.append('tiene_acta_conformidad', 'true');
-      fd.append('tiene_evidencia_pago', 'true');
-      fd.append('medio_pago_bancarizado', 'Transferencia Bancaria Subsanada');
+      fd.append('tiene_orden_compra', document.getElementById('rem-oc').checked);
+      fd.append('tiene_guia_remision', document.getElementById('rem-guia').checked);
+      fd.append('tiene_acta_conformidad', document.getElementById('rem-acta').checked);
+      fd.append('tiene_evidencia_pago', document.getElementById('rem-pago').checked);
+      fd.append('medio_pago_bancarizado', document.getElementById('rem-medio').value);
+      fd.append('comentario_contador', document.getElementById('rem-comentario').value);
       await fetch('/api/purchases/' + id + '/remediate', { method: 'POST', body: fd });
+      closeRemediateModal();
       showToast('Sustento registrado y compra reevaluada');
       await loadAllData();
-    }
+    });
 
     async function regularizeSupplier(id) {
       const fd = new FormData();
