@@ -26,13 +26,13 @@
           <h3 class="text-base font-extrabold text-white">Alta de Empresa MYPE</h3>
           <p class="text-[11px] text-slate-400">Entorno multiempresa independiente con auditoría aislada</p>
         </div>
-        <button onclick="closeCompanyModal()" class="text-slate-400 hover:text-white font-bold text-sm">✕</button>
+        <button type="button" onclick="closeCompanyModal()" class="text-slate-400 hover:text-white font-bold text-sm">✕</button>
       </div>
       <form id="new-company-form" class="space-y-3 text-xs">
         <div>
-          <label class="block text-slate-300 font-semibold mb-1">RUC SUNAT (11 dígitos con Módulo 11)</label>
+          <label class="block text-slate-300 font-semibold mb-1">RUC SUNAT (11 dígitos)</label>
           <input type="text" name="ruc" id="new-comp-ruc" oninput="checkRucInput(this, 'comp-ruc-hint')" required maxlength="11" placeholder="Ej. 20601234567" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
-          <p id="comp-ruc-hint" class="text-[11px] text-slate-400 mt-1">Debe iniciar con 10, 15, 17 o 20 y pasar dígito verificador.</p>
+          <p id="comp-ruc-hint" class="text-[11px] text-slate-400 mt-1">Debe iniciar con 10, 15, 17 o 20.</p>
         </div>
         <div>
           <label class="block text-slate-300 font-semibold mb-1">Razón Social / Denominación</label>
@@ -63,7 +63,7 @@
           <h3 class="text-base font-extrabold text-white">Subsanación de Sustento Documental</h3>
           <p id="rem-subtitle" class="text-[11px] text-slate-400">Acredita los documentos faltantes y registra el dictamen del contador</p>
         </div>
-        <button onclick="closeRemediateModal()" class="text-slate-400 hover:text-white font-bold text-sm">✕</button>
+        <button type="button" onclick="closeRemediateModal()" class="text-slate-400 hover:text-white font-bold text-sm">✕</button>
       </div>
       <form id="remediate-form" class="space-y-3 text-xs">
         <input type="hidden" id="rem-purchase-id" />
@@ -102,7 +102,7 @@
           </p>
         </div>
         <div class="space-y-1.5 pt-6 border-t border-slate-800 text-[11px] text-slate-400">
-          <p class="text-slate-200 font-semibold">✓ Validación algorítmica RUC SUNAT (Módulo 11) y XML UBL 2.1</p>
+          <p class="text-slate-200 font-semibold">✓ Validación RUC SUNAT y XML UBL 2.1</p>
           <p class="text-slate-200 font-semibold">✓ Control Arts. 18, 19 y 44 TUO IGV y Ley N.° 28194</p>
           <p class="text-slate-200 font-semibold">✓ Estimador Referencial: TIM vs. Interés Legal Ley N.° 31962</p>
         </div>
@@ -132,7 +132,7 @@
           </select>
         </div>
 
-        <button onclick="enterApp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-lg">
+        <button type="button" onclick="enterApp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-lg">
           Ingresar al Entorno Tributario →
         </button>
       </div>
@@ -154,26 +154,26 @@
         </div>
 
         <nav class="space-y-1 text-xs">
-          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold text-left">
+          <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold text-left">
             <span>1. Panel Ejecutivo</span>
           </button>
-          <button onclick="switchTab('ingesta')" id="nav-ingesta" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
+          <button type="button" onclick="switchTab('ingesta')" id="nav-ingesta" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
             <span>2. Carga XML / PDF / ZIP</span>
           </button>
-          <button onclick="switchTab('compras')" id="nav-compras" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
+          <button type="button" onclick="switchTab('compras')" id="nav-compras" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
             <span>3. Revisión Triple</span>
             <span id="badge-criticos" class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[10px] font-bold">0</span>
           </button>
-          <button onclick="switchTab('sire')" id="nav-sire" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
+          <button type="button" onclick="switchTab('sire')" id="nav-sire" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
             <span>4. Pre-Cierre SIRE (RCE)</span>
           </button>
-          <button onclick="switchTab('estimador')" id="nav-estimador" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
+          <button type="button" onclick="switchTab('estimador')" id="nav-estimador" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
             <span>5. Estimador Ley 31962</span>
           </button>
-          <button onclick="switchTab('proveedores')" id="nav-proveedores" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
+          <button type="button" onclick="switchTab('proveedores')" id="nav-proveedores" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
             <span>6. Padrón Proveedores</span>
           </button>
-          <button onclick="switchTab('auditoria')" id="nav-auditoria" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
+          <button type="button" onclick="switchTab('auditoria')" id="nav-auditoria" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white font-medium text-left">
             <span>7. Bitácora Inmutable</span>
           </button>
         </nav>
@@ -188,7 +188,7 @@
         </a>
         <div class="pt-2 flex items-center justify-between text-[11px] text-slate-400">
           <span id="active-user-label" class="font-semibold text-slate-200 truncate max-w-[140px]"></span>
-          <button onclick="logoutApp()" class="text-rose-400 hover:underline font-bold">Salir</button>
+          <button type="button" onclick="logoutApp()" class="text-rose-400 hover:underline font-bold">Salir</button>
         </div>
       </div>
     </aside>
@@ -202,14 +202,14 @@
             <label class="block text-[10px] uppercase font-bold text-slate-400">Empresa Activa (Selector Multiempresa)</label>
             <select id="header-company-select" onchange="changeActiveCompany(this.value)" class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-1.5 text-xs font-bold text-white mt-0.5"></select>
           </div>
-          <button onclick="openCompanyModal()" class="mt-3.5 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold border border-slate-700 transition">
+          <button type="button" onclick="openCompanyModal()" class="mt-3.5 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold border border-slate-700 transition">
             + Nueva Empresa
           </button>
         </div>
 
         <div class="flex items-center gap-2.5">
           <a href="/docs" target="_blank" class="px-3 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800">API Docs</a>
-          <button onclick="switchTab('ingesta')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">
+          <button type="button" onclick="switchTab('ingesta')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">
             + Registrar / Cargar Compra
           </button>
         </div>
@@ -289,7 +289,7 @@
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <input type="text" name="ruc_proveedor" id="m-ruc" oninput="checkRucInput(this, 'm-ruc-hint')" placeholder="RUC (11 dígitos SUNAT)" required maxlength="11" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
-                  <p id="m-ruc-hint" class="text-[10px] text-slate-400 mt-1">Validación Módulo 11 SUNAT</p>
+                  <p id="m-ruc-hint" class="text-[10px] text-slate-400 mt-1">11 dígitos (inicia en 10, 15, 17 o 20)</p>
                 </div>
                 <div>
                   <input type="text" name="razon_social_proveedor" placeholder="Razón Social Proveedor" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
@@ -338,10 +338,10 @@
         <section id="tab-compras" class="tab-panel hidden space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-4">
             <div class="flex flex-wrap gap-2">
-              <button onclick="setRiskFilter('ALL')" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-white">Todas</button>
-              <button onclick="setRiskFilter('ROJO')" class="px-3.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 text-xs font-bold">Revisión Prioritaria (Rojo)</button>
-              <button onclick="setRiskFilter('AMARILLO')" class="px-3.5 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 text-xs font-bold">Observadas (Amarillo)</button>
-              <button onclick="setRiskFilter('VERDE')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 text-xs font-bold">Conformes (Verde)</button>
+              <button type="button" onclick="setRiskFilter('ALL')" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-white">Todas</button>
+              <button type="button" onclick="setRiskFilter('ROJO')" class="px-3.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 text-xs font-bold">Revisión Prioritaria (Rojo)</button>
+              <button type="button" onclick="setRiskFilter('AMARILLO')" class="px-3.5 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 text-xs font-bold">Observadas (Amarillo)</button>
+              <button type="button" onclick="setRiskFilter('VERDE')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 text-xs font-bold">Conformes (Verde)</button>
             </div>
             <input type="text" id="search-input" oninput="renderPurchases()" placeholder="Buscar por RUC, proveedor o serie..." class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2 text-xs text-white w-64" />
           </div>
@@ -437,30 +437,20 @@
       PENDIENTE: 'bg-slate-700 text-slate-300 border-slate-600'
     };
 
-    function validarRucModulo11(ruc) {
-      if (!/^\d{11}$/.test(ruc)) return false;
-      if (!['10', '15', '17', '20'].includes(ruc.slice(0, 2))) return false;
-      const factores = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
-      let suma = 0;
-      for (let i = 0; i < 10; i++) suma += parseInt(ruc[i], 10) * factores[i];
-      const residuo = 11 - (suma % 11);
-      const digito = residuo === 11 ? 0 : (residuo === 10 ? 1 : residuo);
-      return digito === parseInt(ruc[10], 10);
-    }
-
     function checkRucInput(inputEl, hintId) {
       const val = inputEl.value.trim();
       const hint = document.getElementById(hintId);
+      if (!hint) return;
       if (val.length < 11) {
         hint.textContent = `Faltan ${11 - val.length} dígitos...`;
         hint.className = 'text-[10px] text-slate-400 mt-1';
         return;
       }
-      if (validarRucModulo11(val)) {
-        hint.textContent = '✓ RUC válido según algoritmo Módulo 11 SUNAT';
+      if (/^(10|15|17|20)\d{9}$/.test(val)) {
+        hint.textContent = '✓ Formato de RUC SUNAT válido (11 dígitos)';
         hint.className = 'text-[10px] text-emerald-400 font-semibold mt-1';
       } else {
-        hint.textContent = '✕ Dígito verificador RUC inválido';
+        hint.textContent = '✕ Debe tener 11 números e iniciar con 10, 15, 17 o 20';
         hint.className = 'text-[10px] text-rose-400 font-semibold mt-1';
       }
     }
@@ -468,9 +458,10 @@
     function showToast(msg, isError = false) {
       const t = document.getElementById('toast');
       document.getElementById('toast-msg').textContent = msg;
-      t.className = 'fixed bottom-5 right-5 z-50 px-5 py-3.5 rounded-xl shadow-2xl text-xs font-bold border ' + (isError ? 'bg-rose-600 text-white border-rose-400' : 'bg-emerald-600 text-white border-emerald-400');
+      t.className = 'fixed bottom-5 right-5 z-50 px-5 py-3.5 rounded-xl shadow-2xl text-xs font-bold border ' +
+        (isError ? 'bg-rose-600 text-white border-rose-400' : 'bg-emerald-600 text-white border-emerald-400');
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 4000);
+      setTimeout(() => t.classList.add('hidden'), 4500);
     }
 
     function autoCalcIGV() {
@@ -481,20 +472,27 @@
     }
 
     async function loadCompanies() {
-      const res = await fetch('/api/companies');
-      allCompanies = await res.json();
-      if (!allCompanies.some(c => c.id === activeCompanyId) && allCompanies.length) {
-        activeCompanyId = allCompanies[0].id;
+      try {
+        const res = await fetch('/api/companies');
+        if (!res.ok) return;
+        allCompanies = await res.json();
+        if (!allCompanies.some(c => c.id === activeCompanyId) && allCompanies.length) {
+          activeCompanyId = allCompanies[0].id;
+        }
+        const opts = allCompanies.map(c => `<option value="${c.id}" ${c.id === activeCompanyId ? 'selected' : ''}>${c.ruc} · ${c.razon_social}</option>`).join('');
+        document.getElementById('login-company').innerHTML = opts;
+        document.getElementById('header-company-select').innerHTML = opts;
+        updateExportLinks();
+      } catch (err) {
+        console.error('Error cargando empresas:', err);
       }
-      const opts = allCompanies.map(c => `<option value="${c.id}" ${c.id === activeCompanyId ? 'selected' : ''}>${c.ruc} · ${c.razon_social}</option>`).join('');
-      document.getElementById('login-company').innerHTML = opts;
-      document.getElementById('header-company-select').innerHTML = opts;
-      updateExportLinks();
     }
 
     function updateExportLinks() {
-      document.getElementById('btn-export-pdf').href = '/api/export/dictamen.pdf?company_id=' + activeCompanyId;
-      document.getElementById('btn-export-csv').href = '/api/export/report.csv?company_id=' + activeCompanyId;
+      const pdfBtn = document.getElementById('btn-export-pdf');
+      const csvBtn = document.getElementById('btn-export-csv');
+      if (pdfBtn) pdfBtn.href = '/api/export/dictamen.pdf?company_id=' + activeCompanyId;
+      if (csvBtn) csvBtn.href = '/api/export/report.csv?company_id=' + activeCompanyId;
     }
 
     function openCompanyModal() { document.getElementById('company-modal').classList.remove('hidden'); }
@@ -545,8 +543,10 @@
         btn.classList.add('text-slate-400', 'font-medium');
       });
       const activeBtn = document.getElementById('nav-' + tabId);
-      activeBtn.classList.add('bg-emerald-500/15', 'text-emerald-400', 'font-bold');
-      activeBtn.classList.remove('text-slate-400', 'font-medium');
+      if (activeBtn) {
+        activeBtn.classList.add('bg-emerald-500/15', 'text-emerald-400', 'font-bold');
+        activeBtn.classList.remove('text-slate-400', 'font-medium');
+      }
     }
 
     function setRiskFilter(filter) {
@@ -555,33 +555,38 @@
     }
 
     async function loadAllData() {
-      const [summaryRes, purchasesRes, suppliersRes, auditRes] = await Promise.all([
-        fetch('/api/summary?company_id=' + activeCompanyId),
-        fetch('/api/purchases?company_id=' + activeCompanyId),
-        fetch('/api/suppliers?company_id=' + activeCompanyId),
-        fetch('/api/audit-logs?company_id=' + activeCompanyId)
-      ]);
-      const summary = await summaryRes.json();
-      allPurchases = await purchasesRes.json();
-      const suppliers = await suppliersRes.json();
-      const audits = await auditRes.json();
+      try {
+        const [summaryRes, purchasesRes, suppliersRes, auditRes] = await Promise.all([
+          fetch('/api/summary?company_id=' + activeCompanyId),
+          fetch('/api/purchases?company_id=' + activeCompanyId),
+          fetch('/api/suppliers?company_id=' + activeCompanyId),
+          fetch('/api/audit-logs?company_id=' + activeCompanyId)
+        ]);
+        const summary = await summaryRes.json();
+        allPurchases = await purchasesRes.json();
+        const suppliers = await suppliersRes.json();
+        const audits = await auditRes.json();
 
-      document.getElementById('kpi-total').textContent = 'S/ ' + summary.igv_total_evaluado.toFixed(2);
-      document.getElementById('kpi-ops').textContent = summary.total_operaciones + ' comprobantes';
-      document.getElementById('kpi-verde').textContent = 'S/ ' + summary.igv_credito_protegido.toFixed(2);
-      document.getElementById('kpi-pct').textContent = summary.porcentaje_proteccion + '% conforme';
-      document.getElementById('kpi-amarillo').textContent = 'S/ ' + summary.igv_riesgo_moderado.toFixed(2);
-      document.getElementById('kpi-rojo').textContent = 'S/ ' + summary.igv_riesgo_critico_reparo.toFixed(2);
-      document.getElementById('badge-criticos').textContent = summary.conteo_semaforo.ROJO;
-      if (summary.igv_riesgo_critico_reparo > 0) {
-        document.getElementById('sim-igv').value = summary.igv_riesgo_critico_reparo.toFixed(2);
+        document.getElementById('kpi-total').textContent = 'S/ ' + Number(summary.igv_total_evaluado || 0).toFixed(2);
+        document.getElementById('kpi-ops').textContent = (summary.total_operaciones || 0) + ' comprobantes';
+        document.getElementById('kpi-verde').textContent = 'S/ ' + Number(summary.igv_credito_protegido || 0).toFixed(2);
+        document.getElementById('kpi-pct').textContent = (summary.porcentaje_proteccion || 0) + '% conforme';
+        document.getElementById('kpi-amarillo').textContent = 'S/ ' + Number(summary.igv_riesgo_moderado || 0).toFixed(2);
+        document.getElementById('kpi-rojo').textContent = 'S/ ' + Number(summary.igv_riesgo_critico_reparo || 0).toFixed(2);
+        document.getElementById('badge-criticos').textContent = summary.conteo_semaforo?.ROJO ?? 0;
+
+        if (summary.igv_riesgo_critico_reparo > 0) {
+          document.getElementById('sim-igv').value = Number(summary.igv_riesgo_critico_reparo).toFixed(2);
+        }
+
+        renderCharts(summary);
+        renderPurchases();
+        renderSireTable();
+        renderSuppliers(suppliers);
+        renderAudits(audits);
+      } catch (err) {
+        console.error('Error sincronizando datos:', err);
       }
-
-      renderCharts(summary);
-      renderPurchases();
-      renderSireTable();
-      renderSuppliers(suppliers);
-      renderAudits(audits);
     }
 
     function renderCharts(summary) {
@@ -591,7 +596,7 @@
         type: 'doughnut',
         data: {
           labels: ['IGV Conforme (Verde)', 'IGV Observado (Amarillo)', 'Revisión Prioritaria (Rojo)'],
-          datasets: [{ data: [summary.igv_credito_protegido, summary.igv_riesgo_moderado, summary.igv_riesgo_critico_reparo], backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'], borderWidth: 0 }]
+          datasets: [{ data: [summary.igv_credito_protegido || 0, summary.igv_riesgo_moderado || 0, summary.igv_riesgo_critico_reparo || 0], backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'], borderWidth: 0 }]
         },
         options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1' } } } }
       });
@@ -614,8 +619,8 @@
         <tr class="hover:bg-slate-800/40">
           <td class="py-3 px-3 font-bold text-white">${p.comprobante}</td>
           <td class="py-3 px-3 text-slate-300">${p.proveedor.ruc} · ${p.proveedor.razon_social}</td>
-          <td class="py-3 px-3 text-slate-300">${p.moneda} ${p.base_imponible.toFixed(2)}</td>
-          <td class="py-3 px-3 font-bold text-emerald-400">${p.moneda} ${p.igv.toFixed(2)}</td>
+          <td class="py-3 px-3 text-slate-300">${p.moneda} ${Number(p.base_imponible).toFixed(2)}</td>
+          <td class="py-3 px-3 font-bold text-emerald-400">${p.moneda} ${Number(p.igv).toFixed(2)}</td>
           <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeStyles[p.nivel_riesgo]}">${p.nivel_riesgo}</span></td>
           <td class="py-3 px-3 font-bold ${p.nivel_riesgo === 'VERDE' ? 'text-emerald-400' : 'text-rose-400'}">${p.accion_sire}</td>
         </tr>
@@ -636,9 +641,9 @@
               <p class="text-xs text-slate-400 mt-1">RUC: <strong class="text-slate-200">${p.proveedor.ruc}</strong> (${p.proveedor.estado} / ${p.proveedor.condicion}) · Fecha: ${p.fecha_emision} · ${p.tipo_operacion}</p>
             </div>
             <div class="text-right">
-              <p class="text-xs text-slate-400">Base: ${p.moneda} ${p.base_imponible.toFixed(2)} | Total: ${p.moneda} ${p.importe_total.toFixed(2)}</p>
-              <p class="text-sm font-extrabold text-emerald-400">IGV: ${p.moneda} ${p.igv.toFixed(2)}</p>
-              ${p.nivel_riesgo !== 'VERDE' ? `<button onclick="openRemediateModal(${p.id}, '${p.comprobante}')" class="mt-2 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Subsanar Sustento</button>` : ''}
+              <p class="text-xs text-slate-400">Base: ${p.moneda} ${Number(p.base_imponible).toFixed(2)} | Total: ${p.moneda} ${Number(p.importe_total).toFixed(2)}</p>
+              <p class="text-sm font-extrabold text-emerald-400">IGV: ${p.moneda} ${Number(p.igv).toFixed(2)}</p>
+              ${p.nivel_riesgo !== 'VERDE' ? `<button type="button" onclick="openRemediateModal(${p.id}, '${p.comprobante}')" class="mt-2 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Subsanar Sustento</button>` : ''}
             </div>
           </div>
           <div class="space-y-2">
@@ -661,7 +666,7 @@
           <div><p class="font-bold text-white text-sm">${s.razon_social}</p><p class="text-slate-400">RUC: ${s.ruc}</p></div>
           <div class="flex items-center gap-3">
             <span class="px-3 py-1 rounded-lg font-bold ${s.estado_contribuyente === 'ACTIVO' && s.condicion_domicilio === 'HABIDO' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">${s.estado_contribuyente} / ${s.condicion_domicilio}</span>
-            ${s.condicion_domicilio !== 'HABIDO' || s.estado_contribuyente !== 'ACTIVO' ? `<button onclick="regularizeSupplier(${s.id})" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">Actualizar a ACTIVO / HABIDO</button>` : ''}
+            ${s.condicion_domicilio !== 'HABIDO' || s.estado_contribuyente !== 'ACTIVO' ? `<button type="button" onclick="regularizeSupplier(${s.id})" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">Actualizar a ACTIVO / HABIDO</button>` : ''}
           </div>
         </div>
       `).join('') : '<p class="text-xs text-slate-400">Sin proveedores registrados.</p>';
@@ -686,7 +691,8 @@
       fd.append('tiene_evidencia_pago', document.getElementById('rem-pago').checked);
       fd.append('medio_pago_bancarizado', document.getElementById('rem-medio').value);
       fd.append('comentario_contador', document.getElementById('rem-comentario').value);
-      await fetch('/api/purchases/' + id + '/remediate', { method: 'POST', body: fd });
+      const res = await fetch('/api/purchases/' + id + '/remediate', { method: 'POST', body: fd });
+      if (!res.ok) { showToast('No se pudo subsanar el expediente', true); return; }
       closeRemediateModal();
       showToast('Sustento registrado y compra reevaluada');
       await loadAllData();
@@ -703,45 +709,84 @@
 
     document.getElementById('new-company-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const res = await fetch('/api/companies', { method: 'POST', body: new FormData(e.target) });
-      const data = await res.json();
-      if (!res.ok) { showToast(data.detail || 'Error al registrar empresa', true); return; }
-      e.target.reset();
-      closeCompanyModal();
-      activeCompanyId = data.id;
-      localStorage.setItem('fc360_company_id', activeCompanyId);
-      await loadCompanies();
-      await loadAllData();
-      showToast('Empresa ' + data.razon_social + ' creada y activada');
+      const btn = e.target.querySelector('button[type="submit"]');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Registrando empresa...';
+      try {
+        const res = await fetch('/api/companies', { method: 'POST', body: new FormData(e.target) });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || 'Error al registrar empresa', true);
+          return;
+        }
+        e.target.reset();
+        closeCompanyModal();
+        activeCompanyId = data.id;
+        localStorage.setItem('fc360_company_id', activeCompanyId);
+        await loadCompanies();
+        await loadAllData();
+        showToast('Empresa ' + data.razon_social + ' creada y activada');
+      } catch (err) {
+        showToast('Error de conexión con el servidor', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
     });
 
     document.getElementById('upload-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const fd = new FormData(e.target);
-      fd.append('company_id', activeCompanyId);
-      const res = await fetch('/api/purchases/upload', { method: 'POST', body: fd });
-      const data = await res.json();
-      if (!res.ok) { showToast(data.detail || 'Error al procesar archivo', true); return; }
-      const fb = document.getElementById('upload-feedback');
-      fb.classList.remove('hidden');
-      fb.innerHTML = '<p class="font-bold text-emerald-400">Procesados: ' + data.procesados.length + ' comprobante(s)</p>' +
-        data.procesados.map(item => '<p class="text-slate-300">• ' + item.archivo + ' → ' + item.comprobante + ' [' + item.nivel_riesgo + '] · Confianza: ' + item.confianza_extraccion + '%</p>').join('');
-      e.target.reset();
-      showToast('Carga documental procesada');
-      await loadAllData();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Procesando archivos...';
+      try {
+        const fd = new FormData(e.target);
+        fd.append('company_id', activeCompanyId);
+        const res = await fetch('/api/purchases/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.detail || 'Error al procesar archivo', true); return; }
+        const fb = document.getElementById('upload-feedback');
+        fb.classList.remove('hidden');
+        fb.innerHTML = '<p class="font-bold text-emerald-400">Procesados: ' + data.procesados.length + ' comprobante(s)</p>' +
+          data.procesados.map(item => '<p class="text-slate-300">• ' + item.archivo + ' → ' + item.comprobante + ' [' + item.nivel_riesgo + '] · Confianza: ' + item.confianza_extraccion + '%</p>').join('');
+        e.target.reset();
+        showToast('Carga documental procesada correctamente');
+        await loadAllData();
+      } catch (err) {
+        showToast('Error al subir archivo', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
     });
 
     document.getElementById('manual-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const fd = new FormData(e.target);
-      fd.append('company_id', activeCompanyId);
-      const res = await fetch('/api/purchases/manual', { method: 'POST', body: fd });
-      const data = await res.json();
-      if (!res.ok) { showToast(data.detail || 'Error de validación', true); return; }
-      e.target.reset();
-      showToast('Compra validada y evaluada');
-      switchTab('compras');
-      await loadAllData();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Validando y guardando...';
+      try {
+        const fd = new FormData(e.target);
+        fd.append('company_id', activeCompanyId);
+        const res = await fetch('/api/purchases/manual', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || 'Error de validación en los datos ingresados', true);
+          return;
+        }
+        e.target.reset();
+        showToast('Operación registrada y evaluada [' + data.nivel_riesgo + ']');
+        switchTab('compras');
+        await loadAllData();
+      } catch (err) {
+        showToast('Error de red al guardar la operación', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
     });
 
     document.getElementById('sim-form').addEventListener('submit', async (e) => {
