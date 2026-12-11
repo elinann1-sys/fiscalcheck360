@@ -55,7 +55,13 @@ def create_company(
 
     existing = session.exec(select(Company).where(Company.ruc == ruc_clean)).first()
     if existing:
-        raise HTTPException(status_code=400, detail="Esta empresa ya se encuentra registrada.")
+        existing.razon_social = razon_social.strip().upper()
+        existing.regimen_tributario = regimen_tributario
+        existing.actividad_economica = actividad_economica.strip()
+        session.add(existing)
+        session.commit()
+        session.refresh(existing)
+        return existing
 
     comp = Company(
         ruc=ruc_clean,
