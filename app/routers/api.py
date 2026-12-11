@@ -19,19 +19,103 @@ from app.models import (
     Supplier,
     ValidationResult,
 )
-from app.services.ingestion_service import ingest_invoice_file
+from app.services.ingestion_service import ingest_batch_or_file
 
 router = APIRouter(prefix="/api", tags=["Suite FiscalCheck 360"])
 
 
+def validar_ruc_peruano(ruc: str) -> bool:
+    """Valida longitud de 11 digitos, prefijo SUNAT (10, 15, 17, 20) y digito verificador modulo 11."""
+    if not ruc or len(ruc) != 11 or not ruc.isdigit():
+        return False
+    if ruc[:2] not in ("10", "15", "17", "20"):
+        return False
+    factores = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]
+    suma = sum(int(ruc[i]) * factores[i] for i in range(10))
+    residuo = 11 - (suma % 11)
+    digito = 0 if residuo == 11 else (1 if residuo == 10 else residuo)
+    return digito == int(ruc[10])
+
+
 @router.get("/companies")
 def list_companies(session: Session = Depends(get_session)) -> list[Company]:
-    return list(session.exec(select(Company)).all())
+    return list(session.exec(select(Company).order_by(Company.id)).all())
+
+
+@router.post("/companies")
+def create_company(
+    ruc: str = Form(...),
+    razon_social: str = Form(...),
+    regimen_tributario: str = Form("RMT - Régimen MYPE Tributario"),
+    actividad_economica: str = Form("Actividad comercial MYPE Trujillo"),
+    session: Session = Depends(get_session),
+) -> Company:
+    ruc_clean = ruc.strip()
+    if len(ruc_clean) != 11 or not ruc_clean.isdigit() or ruc_clean[:2] not in ("10", "15", "17", "20"):
+        raise HTTPException(
+            status_code=422,
+            detail="RUC inválido: debe tener 11 dígitos numéricos e iniciar con 10, 15, 17 o 20.",
+        )
+    existing = session.exec(select(Company).where(Company.ruc == ruc_clean)).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Ya existe una empresa registrada con ese RUC.")
+
+    comp = Company(
+        ruc=ruc_clean,
+        razon_social=razon_social.strip().upper(),
+        regimen_tributario=regimen_tributario,
+        actividad_economica=actividad_economica,
+    )
+    session.add(comp)
+    session.commit()
+    session.refresh(comp)
+    return comp
 
 
 @router.get("/summary")
 def get_company_summary(company_id: int = 1, session: Session = Depends(get_session)) -> dict:
     return calculate_fiscal_summary(session, company_id)
+
+
+@router.post("/simulator/contingency")
+def simulate_tax_contingency(
+    igv_observado: Decimal = Form(...),
+    dias_atraso: int = Form(30),
+    tasa_tim_mensual: Decimal = Form(Decimal("0.90")),
+    tasa_interes_legal_anual: Decimal = Form(Decimal("2.45")),
+    aplica_gradualidad_voluntaria: bool = Form(True),
+) -> dict:
+    """
+    Estimador referencial segun Seccion 3.6 del Informe Entregable 2:
+    Diferencia TIM (deuda tributaria) vs Interes Legal Ley N. 31962 (multas desde 01/01/2024).
+    """
+    if igv_observado < 0 or dias_atraso < 0:
+        raise HTTPException(status_code=422, detail="Los montos y días no pueden ser negativos.")
+
+    tim_diaria = (tasa_tim_mensual / Decimal("100")) / Decimal("30")
+    interes_tributo = (igv_observado * tim_diaria * Decimal(dias_atraso)).quantize(Decimal("0.01"))
+
+    multa_base = (igv_observado * Decimal("0.50")).quantize(Decimal("0.01"))
+    rebaja = Decimal("0.95") if aplica_gradualidad_voluntaria else Decimal("0.00")
+    multa_rebajada = (multa_base * (Decimal("1.00") - rebaja)).quantize(Decimal("0.01"))
+
+    interes_legal_diario = (tasa_interes_legal_anual / Decimal("100")) / Decimal("360")
+    interes_multa = (multa_rebajada * interes_legal_diario * Decimal(dias_atraso)).quantize(Decimal("0.01"))
+
+    total_desembolso = (igv_observado + interes_tributo + multa_rebajada + interes_multa).quantize(Decimal("0.01"))
+    ahorro_preventivo = (multa_base - multa_rebajada).quantize(Decimal("0.01"))
+
+    return {
+        "advertencia_legal": "ESCENARIO REFERENCIAL — NO CONSTITUYE DETERMINACIÓN TRIBUTARIA OFICIAL",
+        "igv_observado": float(igv_observado),
+        "interes_moratorio_tim_tributo": float(interes_tributo),
+        "multa_art_178_1_base": float(multa_base),
+        "multa_con_gradualidad": float(multa_rebajada),
+        "interes_legal_ley_31962_multa": float(interes_multa),
+        "desembolso_total_estimado": float(total_desembolso),
+        "ahorro_por_subsanacion_oportuna": float(ahorro_preventivo),
+        "base_normativa": "TUO Código Tributario Art. 178 num. 1, RS Gradualidad SUNAT y Ley N.° 31962 (vigente desde 01/01/2024).",
+    }
 
 
 @router.get("/suppliers")
@@ -80,7 +164,7 @@ def list_purchases(company_id: int = 1, session: Session = Depends(get_session))
         sire_status = (
             "ACEPTAR EN RCE" if p.nivel_riesgo.value == "VERDE"
             else "COMPLEMENTAR SUSTENTO" if p.nivel_riesgo.value == "AMARILLO"
-            else "EXCLUIR (RIESGO REPARO)"
+            else "EXCLUIR / REVISIÓN PRIORITARIA"
         )
         output.append(
             {
@@ -152,14 +236,22 @@ def create_manual_purchase(
     medio_pago_bancarizado: Optional[str] = Form(None),
     session: Session = Depends(get_session),
 ) -> dict:
+    ruc_clean = ruc_proveedor.strip()
+    if len(ruc_clean) != 11 or not ruc_clean.isdigit() or ruc_clean[:2] not in ("10", "15", "17", "20"):
+        raise HTTPException(status_code=422, detail="El RUC del proveedor debe tener 11 dígitos válidos (prefijo 10, 15, 17 o 20).")
+    if base_imponible <= 0 or importe_total <= 0:
+        raise HTTPException(status_code=422, detail="La base imponible y el importe total deben ser mayores a cero.")
+    if not serie.strip().isalnum() or len(serie.strip()) != 4:
+        raise HTTPException(status_code=422, detail="La serie del comprobante electrónico debe tener 4 caracteres (ej. F001 o E001).")
+
     supplier = session.exec(
-        select(Supplier).where(Supplier.company_id == company_id, Supplier.ruc == ruc_proveedor)
+        select(Supplier).where(Supplier.company_id == company_id, Supplier.ruc == ruc_clean)
     ).first()
     if not supplier:
         supplier = Supplier(
             company_id=company_id,
-            ruc=ruc_proveedor,
-            razon_social=razon_social_proveedor,
+            ruc=ruc_clean,
+            razon_social=razon_social_proveedor.strip().upper(),
             estado_contribuyente=estado_proveedor.upper(),
             condicion_domicilio=condicion_proveedor.upper(),
             ultima_verificacion_sunat=datetime.now(timezone.utc),
@@ -171,21 +263,21 @@ def create_manual_purchase(
     purchase = Purchase(
         company_id=company_id,
         supplier_id=supplier.id,
-        serie=serie.upper(),
-        numero=numero,
+        serie=serie.strip().upper(),
+        numero=numero.strip().zfill(7),
         fecha_emision=fecha_emision,
         moneda=moneda.upper(),
         base_imponible=base_imponible,
         igv=igv,
         importe_total=importe_total,
         tipo_operacion=tipo_operacion,
-        descripcion_operacion=descripcion_operacion,
+        descripcion_operacion=descripcion_operacion.strip(),
         causalidad_acreditada=True,
         tiene_orden_compra=tiene_orden_compra,
         tiene_guia_remision=tiene_guia_remision,
         tiene_acta_conformidad=tiene_acta_conformidad,
         tiene_evidencia_pago=tiene_evidencia_pago,
-        medio_pago_bancarizado=medio_pago_bancarizado or None,
+        medio_pago_bancarizado=medio_pago_bancarizado.strip() if medio_pago_bancarizado else None,
     )
     session.add(purchase)
     session.commit()
@@ -210,28 +302,25 @@ async def upload_and_evaluate(
     content = await file.read()
     if not content:
         raise HTTPException(status_code=400, detail="El archivo enviado está vacío.")
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="El archivo supera el límite preventivo de 10 MB.")
 
-    purchase, doc, findings = ingest_invoice_file(
-        session=session,
-        company_id=company_id,
-        filename=file.filename or "comprobante.xml",
-        mime_type=file.content_type or "application/octet-stream",
-        file_bytes=content,
-        tipo_operacion=tipo_operacion,
-        tiene_orden_compra=tiene_orden_compra,
-        tiene_guia_remision=tiene_guia_remision,
-        tiene_acta_conformidad=tiene_acta_conformidad,
-        tiene_evidencia_pago=tiene_evidencia_pago,
-        medio_pago_bancarizado=medio_pago_bancarizado or None,
-    )
-    return {
-        "purchase_id": purchase.id,
-        "comprobante": f"{purchase.serie}-{purchase.numero}",
-        "nivel_riesgo": purchase.nivel_riesgo.value,
-        "igv": float(purchase.igv),
-        "metodo_extraccion": doc.metodo_extraccion.value,
-        "alertas_generadas": len(findings),
-    }
+    try:
+        return ingest_batch_or_file(
+            session=session,
+            company_id=company_id,
+            filename=file.filename or "comprobante.xml",
+            mime_type=file.content_type or "application/octet-stream",
+            file_bytes=content,
+            tipo_operacion=tipo_operacion,
+            tiene_orden_compra=tiene_orden_compra,
+            tiene_guia_remision=tiene_guia_remision,
+            tiene_acta_conformidad=tiene_acta_conformidad,
+            tiene_evidencia_pago=tiene_evidencia_pago,
+            medio_pago_bancarizado=medio_pago_bancarizado or None,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/purchases/{purchase_id}/remediate")
@@ -242,7 +331,7 @@ def remediate_purchase_support(
     tiene_acta_conformidad: bool = Form(True),
     tiene_evidencia_pago: bool = Form(True),
     medio_pago_bancarizado: str = Form("Transferencia Bancaria Subsanada"),
-    comentario_contador: str = Form("Expediente subsanado y verificado antes de cierre SIRE."),
+    comentario_contador: str = Form("Expediente verificado y subsanado por el área contable."),
     session: Session = Depends(get_session),
 ) -> dict:
     purchase = session.get(Purchase, purchase_id)
@@ -297,13 +386,12 @@ def export_preventive_report(company_id: int = 1, session: Session = Depends(get
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=Papel_Trabajo_PreSIRE_FiscalCheck360.csv"},
+        headers={"Content-Disposition": f"attachment; filename=Papel_Trabajo_PreSIRE_Empresa_{company_id}.csv"},
     )
 
 
 @router.get("/export/dictamen.pdf")
 def export_executive_pdf(company_id: int = 1, session: Session = Depends(get_session)):
-    """Genera el Dictamen Ejecutivo PDF de Auditoria Preventiva del Credito Fiscal."""
     company = session.get(Company, company_id)
     summary = calculate_fiscal_summary(session, company_id)
     purchases = session.exec(
@@ -311,51 +399,49 @@ def export_executive_pdf(company_id: int = 1, session: Session = Depends(get_ses
     ).all()
 
     doc = fitz.open()
-    page = doc.new_page(width=595, height=842)  # A4
+    page = doc.new_page(width=595, height=842)
 
-    # Encabezado corporativo
-    page.draw_rect(fitz.Rect(0, 0, 595, 85), color=(0.04, 0.12, 0.22), fill=(0.04, 0.12, 0.22))
-    page.insert_text((40, 38), "FISCALCHECK 360 — DICTAMEN PREVENTIVO DE CREDITO FISCAL (IGV)", fontsize=13, color=(1, 1, 1))
-    page.insert_text((40, 58), f"Contribuyente: {company.razon_social if company else 'MYPE'} | RUC: {company.ruc if company else ''}", fontsize=9, color=(0.75, 0.85, 0.95))
-    page.insert_text((40, 72), f"Fecha de Emision: {datetime.now().strftime('%d/%m/%Y %H:%M')} | Normativa: TUO Ley IGV & Ley 28194 (v2026.1)", fontsize=8, color=(0.6, 0.8, 0.7))
+    page.draw_rect(fitz.Rect(0, 0, 595, 88), color=(0.04, 0.12, 0.22), fill=(0.04, 0.12, 0.22))
+    page.insert_text((40, 36), "FISCALCHECK 360 — INFORME DE VERIFICACIÓN PREVENTIVA IGV", fontsize=13, color=(1, 1, 1))
+    page.insert_text((40, 56), f"Empresa: {company.razon_social if company else 'MYPE'} | RUC: {company.ruc if company else ''}", fontsize=9, color=(0.75, 0.85, 0.95))
+    page.insert_text((40, 72), f"Fecha: {datetime.now().strftime('%d/%m/%Y %H:%M')} | Base Legal: Arts. 18, 19 y 44 TUO IGV & Ley 28194", fontsize=8, color=(0.6, 0.8, 0.7))
 
     y = 115
-    page.insert_text((40, y), "1. RESUMEN EJECUTIVO DE EXPOSICION TRIBUTARIA", fontsize=11, color=(0.05, 0.15, 0.3))
-    y += 20
+    page.insert_text((40, y), "1. RESUMEN DE EXPOSICIÓN PREVENTIVA (ESCENARIO REFERENCIAL)", fontsize=10.5, color=(0.05, 0.15, 0.3))
+    y += 18
     metrics = [
-        f"• IGV Total Evaluado en el Periodo: S/ {summary['igv_total_evaluado']:.2f} ({summary['total_operaciones']} comprobantes)",
-        f"• Credito Fiscal Protegido (Conforme): S/ {summary['igv_credito_protegido']:.2f} ({summary['porcentaje_proteccion']}%)",
-        f"• IGV en Riesgo Critico de Reparo SUNAT: S/ {summary['igv_riesgo_critico_reparo']:.2f}",
-        f"• Multa Evitada (Art. 178 num. 1 CT + Gradualidad 95%): S/ {summary['ahorro_preventivo_gradualidad']:.2f}",
+        f"• IGV Total Evaluado: S/ {summary['igv_total_evaluado']:.2f} ({summary['total_operaciones']} operaciones)",
+        f"• Crédito Fiscal Documentalmente Conforme (Verde): S/ {summary['igv_credito_protegido']:.2f} ({summary['porcentaje_proteccion']}%)",
+        f"• IGV Observado Subsanable (Amarillo): S/ {summary['igv_riesgo_moderado']:.2f}",
+        f"• IGV en Revisión Prioritaria por Riesgo de Reparo (Rojo): S/ {summary['igv_riesgo_critico_reparo']:.2f}",
     ]
     for m in metrics:
-        page.insert_text((48, y), m, fontsize=9.5, color=(0.15, 0.15, 0.15))
-        y += 16
+        page.insert_text((48, y), m, fontsize=9, color=(0.15, 0.15, 0.15))
+        y += 15
 
-    y += 14
-    page.insert_text((40, y), "2. DETALLE DE OPERACIONES EVALUADAS Y DICTAMEN PRE-SIRE", fontsize=11, color=(0.05, 0.15, 0.3))
-    y += 20
+    y += 12
+    page.insert_text((40, y), "2. DETALLE DE COMPROBANTES Y DICTAMEN PRE-SIRE (RCE)", fontsize=10.5, color=(0.05, 0.15, 0.3))
+    y += 18
 
     for p in purchases:
-        if y > 760:
+        if y > 750:
             page = doc.new_page(width=595, height=842)
             y = 50
         s = session.get(Supplier, p.supplier_id) if p.supplier_id else None
         color_tag = (0.05, 0.55, 0.3) if p.nivel_riesgo.value == "VERDE" else ((0.8, 0.5, 0.0) if p.nivel_riesgo.value == "AMARILLO" else (0.8, 0.15, 0.2))
         page.insert_text((45, y), f"[{p.nivel_riesgo.value}] {p.serie}-{p.numero} | RUC {s.ruc if s else '-'} - {s.razon_social[:38] if s else '-'}", fontsize=9, color=color_tag)
         y += 13
-        page.insert_text((55, y), f"Fecha: {p.fecha_emision} | Base: S/ {p.base_imponible} | IGV: S/ {p.igv} | Total: S/ {p.importe_total}", fontsize=8.5, color=(0.25, 0.25, 0.25))
-        y += 18
+        page.insert_text((55, y), f"Fecha: {p.fecha_emision} | Base: {p.moneda} {p.base_imponible} | IGV: {p.moneda} {p.igv} | Total: {p.moneda} {p.importe_total}", fontsize=8.5, color=(0.25, 0.25, 0.25))
+        y += 17
 
-    y += 20
-    page.insert_text((40, min(y, 790)), "Documento generado automaticamente por FiscalCheck 360 — Control Preventivo antes de anotacion en RCE (SIRE).", fontsize=8, color=(0.45, 0.45, 0.45))
+    page.insert_text((40, 800), "Nota: Herramienta preventiva y educativa. No sustituye el análisis de fehaciencia (Art. 44 TUO IGV) ni constituye determinación tributaria.", fontsize=7.5, color=(0.45, 0.45, 0.45))
 
     pdf_bytes = doc.tobytes()
     doc.close()
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": "attachment; filename=Dictamen_Preventivo_IGV_FiscalCheck360.pdf"},
+        headers={"Content-Disposition": f"attachment; filename=Dictamen_Preventivo_IGV_Empresa_{company_id}.pdf"},
     )
 
 
