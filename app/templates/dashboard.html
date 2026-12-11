@@ -3,240 +3,336 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FiscalCheck 360 | Plataforma de Control Tributario Preventivo IGV</title>
+  <title>FiscalCheck 360 Enterprise | Inteligencia Tributaria Preventiva IGV</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .glass-card { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(12px); }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+<body class="bg-[#060B19] text-slate-100 min-h-screen antialiased selection:bg-emerald-500 selection:text-white">
 
-  <!-- PANTALLA DE ACCESO CORPORATIVO (LOGIN DEMO) -->
-  <div id="login-screen" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4">
-    <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl space-y-6">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-white text-lg">FC</div>
-        <div>
-          <h1 class="text-xl font-bold text-white">FiscalCheck 360</h1>
-          <p class="text-xs text-slate-400">Suite de Control Tributario Preventivo — Perú</p>
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-emerald-600 text-white px-5 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 border border-emerald-400/40">
+    <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+    <span id="toast-msg">Operación procesada</span>
+  </div>
+
+  <!-- LOGIN CORPORATIVO SAAS -->
+  <div id="login-screen" class="fixed inset-0 z-50 bg-[#060B19] flex items-center justify-center p-4">
+    <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 bg-slate-900/90 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
+      <div class="p-8 md:p-10 bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 flex flex-col justify-between border-r border-slate-800">
+        <div class="space-y-4">
+          <div class="inline-flex items-center gap-2.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+            REGTECH PERÚ · PRE-CIERRE SIRE RCE
+          </div>
+          <h1 class="text-3xl font-extrabold text-white tracking-tight leading-tight">
+            Blinda tu Crédito Fiscal antes de declarar a SUNAT.
+          </h1>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Auditoría preventiva automatizada bajo el TUO de la Ley del IGV (Arts. 18, 19 y 44), Ley de Bancarización N.° 28194 y validación estructural XML UBL 2.1.
+          </p>
+        </div>
+        <div class="space-y-2 pt-8 border-t border-slate-800/80 text-xs text-slate-400">
+          <p class="font-semibold text-slate-200">✓ Detección de proveedores No Habidos / Baja de Oficio</p>
+          <p class="font-semibold text-slate-200">✓ Cálculo de contingencia y ahorro Art. 178 num. 1 CT</p>
+          <p class="font-semibold text-slate-200">✓ Dictamen Ejecutivo PDF y Papel de Trabajo Pre-SIRE</p>
         </div>
       </div>
-      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-slate-300 space-y-1">
-        <p class="font-semibold text-emerald-400">Entorno Auditado — Hackathon UPAO 2026</p>
-        <p>Contribuyente: <strong>INVERSIONES TEXTILES DEL NORTE S.A.C.</strong></p>
-        <p>RUC: <strong>20601234567</strong> · Régimen MYPE Tributario (Trujillo)</p>
-      </div>
-      <div class="space-y-3">
+
+      <div class="p-8 md:p-10 flex flex-col justify-center space-y-6">
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Perfil de Acceso</label>
-          <select id="login-role" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white">
-            <option value="CPC Ever Liñán Nicasio · Contador General">CPC Ever Liñán Nicasio — Contador General</option>
-            <option value="María Fernanda Rojas · Asistente Contable">María Fernanda Rojas — Asistente Contable</option>
-          </select>
+          <div class="flex items-center gap-2.5 mb-2">
+            <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center font-extrabold text-white">FC</div>
+            <span class="text-xl font-extrabold text-white">FiscalCheck <span class="text-emerald-400">360</span></span>
+          </div>
+          <p class="text-xs text-slate-400">Selecciona el perfil profesional para iniciar sesión en el entorno auditado.</p>
         </div>
-        <button onclick="enterApp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-lg text-sm transition shadow-lg shadow-emerald-950">
-          Ingresar al Sistema Tributario
-        </button>
+
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 text-xs space-y-1">
+          <p class="text-slate-400">Entidad Auditada:</p>
+          <p class="font-bold text-white">INVERSIONES TEXTILES DEL NORTE S.A.C.</p>
+          <p class="text-emerald-400 font-medium">RUC: 20601234567 · Régimen MYPE Tributario</p>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Usuario / Rol Contable</label>
+            <select id="login-role" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+              <option value="CPC Ever Liñán Nicasio · Contador General">CPC Ever Liñán Nicasio — Contador General (Aprobador)</option>
+              <option value="María Fernanda Rojas · Analista Tributario">María Fernanda Rojas — Analista Tributario (Operador)</option>
+            </select>
+          </div>
+          <button onclick="enterApp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-xs transition shadow-lg shadow-emerald-950/60">
+            Acceder a la Suite Tributaria →
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- LAYOUT PRINCIPAL SAAS -->
+  <!-- SHELL PRINCIPAL SAAS -->
   <div id="app-shell" class="hidden min-h-screen flex">
-    <!-- Sidebar Lateral -->
-    <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between shrink-0">
-      <div class="p-5 space-y-6">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center font-black text-white">FC</div>
-          <div>
-            <p class="font-bold text-white leading-tight">FiscalCheck 360</p>
-            <p class="text-[11px] text-emerald-400">Motor IGV v2026.1</p>
+
+    <!-- SIDEBAR PROFESIONAL -->
+    <aside class="w-64 bg-[#0A1022] border-r border-slate-800/80 flex flex-col justify-between shrink-0">
+      <div class="p-5 space-y-7">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-extrabold text-white shadow-md">FC</div>
+            <div>
+              <p class="font-extrabold text-white text-sm tracking-tight">FiscalCheck <span class="text-emerald-400">360</span></p>
+              <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Enterprise Tax</p>
+            </div>
           </div>
         </div>
 
-        <nav class="space-y-1 text-sm">
-          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-emerald-600/15 text-emerald-400 font-semibold text-left">
-            <span>Panel Ejecutivo</span>
+        <nav class="space-y-1.5 text-xs">
+          <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Módulos de Control</p>
+          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold text-left transition">
+            <span>Resumen Ejecutivo</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           </button>
-          <button onclick="switchTab('compras')" id="nav-compras" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800/60 hover:text-white text-left">
-            <span>Control de Compras</span>
+          <button onclick="switchTab('compras')" id="nav-compras" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/50 hover:text-white font-medium text-left transition">
+            <span>Auditoría de Compras</span>
+            <span id="badge-criticos" class="px-1.5 py-0.5 rounded-md bg-rose-500/20 text-rose-400 text-[10px] font-bold">0</span>
           </button>
-          <button onclick="switchTab('ingesta')" id="nav-ingesta" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800/60 hover:text-white text-left">
-            <span>Ingesta XML / Registro</span>
+          <button onclick="switchTab('sire')" id="nav-sire" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/50 hover:text-white font-medium text-left transition">
+            <span>Pre-Cierre SIRE (RCE)</span>
+            <span class="text-[10px] text-sky-400 font-semibold">SUNAT</span>
           </button>
-          <button onclick="switchTab('proveedores')" id="nav-proveedores" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800/60 hover:text-white text-left">
+          <button onclick="switchTab('ingesta')" id="nav-ingesta" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/50 hover:text-white font-medium text-left transition">
+            <span>Ingesta XML / Simulador</span>
+          </button>
+          <button onclick="switchTab('proveedores')" id="nav-proveedores" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/50 hover:text-white font-medium text-left transition">
             <span>Riesgo Proveedores</span>
           </button>
-          <button onclick="switchTab('auditoria')" id="nav-auditoria" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800/60 hover:text-white text-left">
-            <span>Auditoría y Trazabilidad</span>
+          <button onclick="switchTab('auditoria')" id="nav-auditoria" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800/50 hover:text-white font-medium text-left transition">
+            <span>Bitácora Inmutable</span>
           </button>
         </nav>
       </div>
 
-      <div class="p-4 border-t border-slate-800 space-y-3">
-        <a href="/api/export/report.csv" class="block w-full text-center bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 px-3 rounded-lg transition">
-          Descargar Papel de Trabajo (.CSV)
+      <div class="p-4 border-t border-slate-800/80 space-y-2.5 bg-slate-950/40">
+        <a href="/api/export/dictamen.pdf" target="_blank" class="block w-full text-center bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition shadow">
+          Exportar Dictamen PDF
         </a>
-        <div class="text-[11px] text-slate-400">
-          <p id="active-user-label" class="font-semibold text-slate-200 truncate"></p>
-          <button onclick="logoutApp()" class="text-rose-400 hover:underline mt-0.5">Cambiar usuario</button>
+        <a href="/api/export/report.csv" class="block w-full text-center bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 px-3 rounded-xl transition">
+          Papel de Trabajo (.CSV)
+        </a>
+        <div class="pt-2 flex items-center justify-between text-[11px] text-slate-400">
+          <span id="active-user-label" class="font-semibold text-slate-200 truncate max-w-[140px]"></span>
+          <button onclick="logoutApp()" class="text-rose-400 hover:underline font-semibold">Salir</button>
         </div>
       </div>
     </aside>
 
-    <!-- Contenido Principal -->
+    <!-- ÁREA DE TRABAJO -->
     <div class="flex-1 flex flex-col min-w-0">
-      <header class="bg-slate-900/70 border-b border-slate-800 px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <!-- TOPBAR CORPORATIVA -->
+      <header class="bg-[#0A1022]/90 backdrop-blur border-b border-slate-800/80 px-8 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
         <div>
-          <h2 id="page-title" class="text-lg font-bold text-white">Panel Ejecutivo de Protección del Crédito Fiscal</h2>
-          <p class="text-xs text-slate-400">INVERSIONES TEXTILES DEL NORTE S.A.C. · RUC 20601234567 · Pre-Cierre SIRE RCE</p>
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-base font-extrabold text-white">INVERSIONES TEXTILES DEL NORTE S.A.C.</h2>
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px] font-semibold">RUC 20601234567</span>
+          </div>
+          <p class="text-xs text-slate-400">Periodo Tributario: <strong class="text-slate-200">Diciembre 2026</strong> · Catálogo Normativo: <strong class="text-emerald-400">v2026.1</strong></p>
         </div>
         <div class="flex items-center gap-3">
-          <a href="/docs" target="_blank" class="px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300 hover:bg-slate-800">API Swagger</a>
-          <button onclick="switchTab('ingesta')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">
-            + Evaluar Comprobante
+          <a href="/docs" target="_blank" class="px-3 py-2 rounded-xl border border-slate-700/80 text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">API Docs</a>
+          <button onclick="switchTab('ingesta')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow-lg shadow-emerald-950 transition">
+            + Nuevo Comprobante
           </button>
         </div>
       </header>
 
       <main class="p-8 space-y-8 max-w-7xl w-full mx-auto">
 
-        <!-- TAB 1: DASHBOARD EJECUTIVO -->
+        <!-- TAB 1: DASHBOARD EJECUTIVO + SIMULADOR MULTA SUNAT -->
         <section id="tab-dashboard" class="tab-panel space-y-6">
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-              <p class="text-xs uppercase text-slate-400 font-semibold">IGV Total Evaluado</p>
-              <p class="text-2xl font-bold text-white mt-2" id="kpi-total">S/ 0.00</p>
-              <p class="text-xs text-slate-500 mt-1" id="kpi-ops">0 comprobantes</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+              <div class="flex justify-between items-center">
+                <p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">IGV Total Evaluado</p>
+                <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold" id="kpi-ops">0 docs</span>
+              </div>
+              <p class="text-2xl font-extrabold text-white mt-3" id="kpi-total">S/ 0.00</p>
+              <p class="text-xs text-slate-400 mt-1">Base imponible auditada al 100%</p>
             </div>
-            <div class="bg-slate-900 border border-emerald-500/40 rounded-xl p-5">
-              <p class="text-xs uppercase text-emerald-400 font-semibold">Crédito Fiscal Protegido</p>
-              <p class="text-2xl font-bold text-emerald-400 mt-2" id="kpi-verde">S/ 0.00</p>
-              <p class="text-xs text-emerald-500/80 mt-1" id="kpi-pct">0% conforme</p>
+
+            <div class="bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-5">
+              <div class="flex justify-between items-center">
+                <p class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">Crédito Fiscal Protegido</p>
+                <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-bold" id="kpi-pct">0%</span>
+              </div>
+              <p class="text-2xl font-extrabold text-emerald-400 mt-3" id="kpi-verde">S/ 0.00</p>
+              <p class="text-xs text-emerald-500/80 mt-1">Listo para anotar en SIRE RCE</p>
             </div>
-            <div class="bg-slate-900 border border-amber-500/40 rounded-xl p-5">
-              <p class="text-xs uppercase text-amber-400 font-semibold">IGV Observado (Subsanable)</p>
-              <p class="text-2xl font-bold text-amber-400 mt-2" id="kpi-amarillo">S/ 0.00</p>
-              <p class="text-xs text-slate-400 mt-1">Pendiente de sustento</p>
+
+            <div class="bg-slate-900/90 border border-rose-500/30 rounded-2xl p-5">
+              <div class="flex justify-between items-center">
+                <p class="text-[11px] uppercase tracking-wider text-rose-400 font-bold">IGV en Riesgo de Reparo</p>
+                <span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 text-[10px] font-bold">Art. 18/19</span>
+              </div>
+              <p class="text-2xl font-extrabold text-rose-400 mt-3" id="kpi-rojo">S/ 0.00</p>
+              <p class="text-xs text-rose-300/80 mt-1">Contingencia directa ante SUNAT</p>
             </div>
-            <div class="bg-slate-900 border border-rose-500/40 rounded-xl p-5">
-              <p class="text-xs uppercase text-rose-400 font-semibold">IGV en Riesgo Crítico</p>
-              <p class="text-2xl font-bold text-rose-400 mt-2" id="kpi-rojo">S/ 0.00</p>
-              <p class="text-xs text-rose-300/80 mt-1">Contingencia de reparo SUNAT</p>
+
+            <div class="bg-gradient-to-br from-sky-950/80 to-slate-900 border border-sky-500/30 rounded-2xl p-5">
+              <div class="flex justify-between items-center">
+                <p class="text-[11px] uppercase tracking-wider text-sky-400 font-bold">Multa Evitada (Art. 178-1)</p>
+                <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-bold">Gradualidad 95%</span>
+              </div>
+              <p class="text-2xl font-extrabold text-sky-300 mt-3" id="kpi-ahorro">S/ 0.00</p>
+              <p class="text-xs text-slate-400 mt-1" id="kpi-multa-bruta">Multa bruta 50%: S/ 0.00</p>
             </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
-              <h3 class="text-sm font-bold text-white mb-4">Exposición Financiera del Crédito Fiscal (S/)</h3>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6">
+              <h3 class="text-sm font-bold text-white mb-1">Distribución Financiera del Crédito Fiscal (S/)</h3>
+              <p class="text-xs text-slate-400 mb-4">Proporción de IGV conforme vs. IGV observado o reparable</p>
               <div class="h-64"><canvas id="chart-igv"></canvas></div>
             </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
-              <h3 class="text-sm font-bold text-white mb-4">Incidencias Detectadas por Regla Normativa</h3>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6">
+              <h3 class="text-sm font-bold text-white mb-1">Mapa de Contingencias por Regla Normativa</h3>
+              <p class="text-xs text-slate-400 mb-4">Frecuencia de alertas detectadas antes del cierre mensual</p>
               <div class="h-64"><canvas id="chart-rules"></canvas></div>
             </div>
           </div>
         </section>
 
-        <!-- TAB 2: CONTROL DE COMPRAS Y DICTAMEN NORMATIVO -->
+        <!-- TAB 2: AUDITORÍA DE COMPRAS -->
         <section id="tab-compras" class="tab-panel hidden space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="flex gap-2">
-              <button onclick="setRiskFilter('ALL')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-white">Todas</button>
-              <button onclick="setRiskFilter('ROJO')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-semibold">Críticas (Rojo)</button>
-              <button onclick="setRiskFilter('AMARILLO')" class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-semibold">Observadas (Amarillo)</button>
-              <button onclick="setRiskFilter('VERDE')" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-semibold">Conformes (Verde)</button>
+          <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+            <div class="flex flex-wrap gap-2">
+              <button onclick="setRiskFilter('ALL')" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">Todas</button>
+              <button onclick="setRiskFilter('ROJO')" class="px-3.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-bold">Críticas (Rojo)</button>
+              <button onclick="setRiskFilter('AMARILLO')" class="px-3.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold">Observadas (Amarillo)</button>
+              <button onclick="setRiskFilter('VERDE')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold">Conformes (Verde)</button>
             </div>
-            <input type="text" id="search-input" oninput="renderPurchases()" placeholder="Buscar por RUC, proveedor o serie..." class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white w-64" />
+            <input type="text" id="search-input" oninput="renderPurchases()" placeholder="Filtrar por RUC, razón social o comprobante..." class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2 text-xs text-white w-72 focus:outline-none focus:border-emerald-500" />
           </div>
           <div id="purchases-list" class="space-y-4"></div>
         </section>
 
-        <!-- TAB 3: INGESTA XML / REGISTRO PREVENTIVO -->
+        <!-- TAB 3: PRE-CIERRE SIRE RCE -->
+        <section id="tab-sire" class="tab-panel hidden space-y-6">
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 class="text-base font-extrabold text-white">Simulador de Conciliación Pre-SIRE (Registro de Compras Electrónico — RCE)</h3>
+                <p class="text-xs text-slate-400">Clasificación automática de la propuesta SUNAT antes de generar el preliminar del periodo.</p>
+              </div>
+              <a href="/api/export/report.csv" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Descargar Anexo RCE (.CSV)</a>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+                    <th class="py-3 px-3">Comprobante</th>
+                    <th class="py-3 px-3">RUC / Proveedor</th>
+                    <th class="py-3 px-3">Base Imp.</th>
+                    <th class="py-3 px-3">IGV</th>
+                    <th class="py-3 px-3">Semáforo</th>
+                    <th class="py-3 px-3">Dictamen Pre-SIRE SUNAT</th>
+                  </tr>
+                </thead>
+                <tbody id="sire-table-body" class="divide-y divide-slate-800/80"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: INGESTA XML / SIMULADOR -->
         <section id="tab-ingesta" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
-            <h3 class="text-base font-bold text-white">1. Carga Automática de Factura Electrónica (XML UBL 2.1 / PDF)</h3>
-            <p class="text-xs text-slate-400">Extrae nodos fiscales SUNAT (RUC, Base, IGV, Total) y audita automáticamente antes de anotar en el Registro de Compras.</p>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4">
+            <h3 class="text-base font-extrabold text-white">1. Carga de Comprobante Electrónico (XML UBL 2.1 / PDF)</h3>
+            <p class="text-xs text-slate-400">Parser nativo SUNAT UBL 2.1: extrae RUC, serie, importe y evalúa las 5 reglas preventivas.</p>
             <form id="upload-form" class="space-y-4">
               <div>
-                <label class="block text-xs text-slate-300 mb-1">Archivo XML SUNAT o PDF</label>
-                <input type="file" name="file" accept=".xml,.pdf" required class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white bg-slate-950 border border-slate-700 rounded-lg p-1.5" />
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Seleccionar XML SUNAT o PDF</label>
+                <input type="file" name="file" accept=".xml,.pdf" required class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white bg-slate-950 border border-slate-700 rounded-xl p-1.5" />
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs text-slate-300 mb-1">Tipo de Operación</label>
-                  <select name="tipo_operacion" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+                  <label class="block text-xs text-slate-300 mb-1">Naturaleza</label>
+                  <select name="tipo_operacion" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
                     <option value="BIEN">BIEN</option>
                     <option value="SERVICIO">SERVICIO</option>
                   </select>
                 </div>
                 <div>
                   <label class="block text-xs text-slate-300 mb-1">Medio Pago Bancarizado</label>
-                  <input type="text" name="medio_pago_bancarizado" placeholder="Ej. Transferencia BCP" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+                  <input type="text" name="medio_pago_bancarizado" placeholder="Ej. Transferencia BCP" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2 text-xs text-slate-300">
+              <div class="grid grid-cols-2 gap-2.5 text-xs text-slate-300 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
                 <label class="flex items-center gap-2"><input type="checkbox" name="tiene_orden_compra" value="true" checked /> Orden de Compra</label>
                 <label class="flex items-center gap-2"><input type="checkbox" name="tiene_guia_remision" value="true" checked /> Guía de Remisión</label>
                 <label class="flex items-center gap-2"><input type="checkbox" name="tiene_acta_conformidad" value="true" /> Acta Conformidad</label>
                 <label class="flex items-center gap-2"><input type="checkbox" name="tiene_evidencia_pago" value="true" checked /> Voucher Bancario</label>
               </div>
-              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs py-2.5 rounded-lg">Procesar y Auditar XML/PDF</button>
+              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-3 rounded-xl transition">Procesar y Auditar Comprobante</button>
             </form>
           </div>
 
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
-            <h3 class="text-base font-bold text-white">2. Simulador / Registro Manual de Compra</h3>
-            <p class="text-xs text-slate-400">Evalúa una operación ingresando los datos del comprobante y condición del proveedor.</p>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4">
+            <h3 class="text-base font-extrabold text-white">2. Simulador de Riesgo Tributario (Ingreso Manual)</h3>
+            <p class="text-xs text-slate-400">Prueba escenarios de bancarización, error de cálculo de IGV o proveedor No Habido.</p>
             <form id="manual-form" class="space-y-3 text-xs">
               <div class="grid grid-cols-2 gap-3">
-                <input type="text" name="ruc_proveedor" placeholder="RUC Proveedor (11 dígitos)" required maxlength="11" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-                <input type="text" name="razon_social_proveedor" placeholder="Razón Social Proveedor" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+                <input type="text" name="ruc_proveedor" placeholder="RUC (11 dígitos)" required maxlength="11" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+                <input type="text" name="razon_social_proveedor" placeholder="Razón Social Proveedor" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
               </div>
               <div class="grid grid-cols-2 gap-3">
-                <select name="estado_proveedor" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white">
+                <select name="estado_proveedor" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
                   <option value="ACTIVO">Estado SUNAT: ACTIVO</option>
                   <option value="BAJA DE OFICIO">Estado SUNAT: BAJA DE OFICIO</option>
                 </select>
-                <select name="condicion_proveedor" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white">
+                <select name="condicion_proveedor" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
                   <option value="HABIDO">Domicilio: HABIDO</option>
                   <option value="NO HABIDO">Domicilio: NO HABIDO</option>
                 </select>
               </div>
               <div class="grid grid-cols-3 gap-3">
-                <input type="text" name="serie" placeholder="Serie (F001)" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-                <input type="text" name="numero" placeholder="Número (000123)" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-                <input type="date" name="fecha_emision" value="2026-12-10" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+                <input type="text" name="serie" placeholder="Serie (F001)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+                <input type="text" name="numero" placeholder="Número (000123)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+                <input type="date" name="fecha_emision" value="2026-12-10" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
               </div>
               <div class="grid grid-cols-3 gap-3">
-                <input type="number" step="0.01" name="base_imponible" placeholder="Base (1000.00)" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-                <input type="number" step="0.01" name="igv" placeholder="IGV (180.00)" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-                <input type="number" step="0.01" name="importe_total" placeholder="Total (1180.00)" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+                <input type="number" step="0.01" name="base_imponible" placeholder="Base (2500.00)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+                <input type="number" step="0.01" name="igv" placeholder="IGV (450.00)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+                <input type="number" step="0.01" name="importe_total" placeholder="Total (2950.00)" required class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
               </div>
-              <input type="text" name="descripcion_operacion" placeholder="Concepto de adquisición o servicio" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-              <div class="grid grid-cols-2 gap-2 text-slate-300">
+              <input type="text" name="descripcion_operacion" placeholder="Concepto de la adquisición o servicio" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+              <div class="grid grid-cols-2 gap-2 text-slate-300 bg-slate-950/70 p-3 rounded-xl border border-slate-800">
                 <label class="flex items-center gap-2"><input type="checkbox" name="tiene_orden_compra" value="true" checked /> Orden Compra</label>
                 <label class="flex items-center gap-2"><input type="checkbox" name="tiene_guia_remision" value="true" /> Guía Remisión</label>
                 <label class="flex items-center gap-2"><input type="checkbox" name="tiene_acta_conformidad" value="true" /> Acta Conformidad</label>
                 <label class="flex items-center gap-2"><input type="checkbox" name="tiene_evidencia_pago" value="true" /> Voucher Bancario</label>
               </div>
-              <input type="text" name="medio_pago_bancarizado" placeholder="Medio de pago (Ej. Transferencia BBVA)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-              <button type="submit" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-semibold py-2.5 rounded-lg">Registrar y Evaluar Operación</button>
+              <input type="text" name="medio_pago_bancarizado" placeholder="Medio de pago (Ej. Transferencia BBVA)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+              <button type="submit" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 rounded-xl transition">Registrar y Ejecutar Motor IGV</button>
             </form>
           </div>
         </section>
 
-        <!-- TAB 4: RIESGO DE PROVEEDORES SUNAT -->
-        <section id="tab-proveedores" class="tab-panel hidden bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+        <!-- TAB 5: RIESGO PROVEEDORES -->
+        <section id="tab-proveedores" class="tab-panel hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4">
           <div>
-            <h3 class="text-base font-bold text-white">Padrón Preventivo de Proveedores (Art. 19 inc. b TUO IGV)</h3>
-            <p class="text-xs text-slate-400">Si un proveedor regulariza su condición de No Habido antes del cierre, actualiza su estado aquí para reevaluar sus comprobantes automáticamente.</p>
+            <h3 class="text-base font-extrabold text-white">Control de Habilitación y Domicilio Fiscal de Proveedores</h3>
+            <p class="text-xs text-slate-400">Verificación preventiva bajo Art. 19 inc. b) del TUO de la Ley del IGV.</p>
           </div>
           <div id="suppliers-list" class="space-y-3"></div>
         </section>
 
-        <!-- TAB 5: BITÁCORA DE AUDITORÍA -->
-        <section id="tab-auditoria" class="tab-panel hidden bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
-          <h3 class="text-base font-bold text-white">Bitácora Inmutable de Auditoría y Versionado Normativo</h3>
-          <div id="audit-list" class="space-y-2 text-xs text-slate-300"></div>
+        <!-- TAB 6: BITÁCORA INMUTABLE -->
+        <section id="tab-auditoria" class="tab-panel hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <h3 class="text-base font-extrabold text-white">Bitácora de Trazabilidad y Control Interno Tributario</h3>
+          <div id="audit-list" class="space-y-2.5 text-xs text-slate-300"></div>
         </section>
 
       </main>
@@ -250,11 +346,18 @@
     let rulesChart = null;
 
     const badgeStyles = {
-      VERDE: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-      AMARILLO: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-      ROJO: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+      VERDE: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+      AMARILLO: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+      ROJO: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
       PENDIENTE: 'bg-slate-700 text-slate-300 border-slate-600'
     };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3500);
+    }
 
     function enterApp() {
       const role = document.getElementById('login-role').value;
@@ -275,12 +378,12 @@
       document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
       document.getElementById(`tab-${tabId}`).classList.remove('hidden');
       document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.remove('bg-emerald-600/15', 'text-emerald-400', 'font-semibold');
-        btn.classList.add('text-slate-400');
+        btn.classList.remove('bg-emerald-500/15', 'text-emerald-400', 'font-bold');
+        btn.classList.add('text-slate-400', 'font-medium');
       });
       const activeBtn = document.getElementById(`nav-${tabId}`);
-      activeBtn.classList.add('bg-emerald-600/15', 'text-emerald-400', 'font-semibold');
-      activeBtn.classList.remove('text-slate-400');
+      activeBtn.classList.add('bg-emerald-500/15', 'text-emerald-400', 'font-bold');
+      activeBtn.classList.remove('text-slate-400', 'font-medium');
     }
 
     function setRiskFilter(filter) {
@@ -301,14 +404,17 @@
       const audits = await auditRes.json();
 
       document.getElementById('kpi-total').textContent = `S/ ${summary.igv_total_evaluado.toFixed(2)}`;
-      document.getElementById('kpi-ops').textContent = `${summary.total_operaciones} operaciones auditadas`;
+      document.getElementById('kpi-ops').textContent = `${summary.total_operaciones} docs`;
       document.getElementById('kpi-verde').textContent = `S/ ${summary.igv_credito_protegido.toFixed(2)}`;
-      document.getElementById('kpi-pct').textContent = `${summary.porcentaje_proteccion}% protegido`;
-      document.getElementById('kpi-amarillo').textContent = `S/ ${summary.igv_riesgo_moderado.toFixed(2)}`;
+      document.getElementById('kpi-pct').textContent = `${summary.porcentaje_proteccion}%`;
       document.getElementById('kpi-rojo').textContent = `S/ ${summary.igv_riesgo_critico_reparo.toFixed(2)}`;
+      document.getElementById('kpi-ahorro').textContent = `S/ ${summary.ahorro_preventivo_gradualidad.toFixed(2)}`;
+      document.getElementById('kpi-multa-bruta').textContent = `Multa bruta 50%: S/ ${summary.multa_art_178_potencial.toFixed(2)}`;
+      document.getElementById('badge-criticos').textContent = summary.conteo_semaforo.ROJO;
 
       renderCharts(summary);
       renderPurchases();
+      renderSireTable();
       renderSuppliers(suppliers);
       renderAudits(audits);
     }
@@ -326,7 +432,7 @@
             borderWidth: 0
           }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1' } } } }
+        options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', padding: 16 } } } }
       });
 
       const rules = summary.hallazgos_por_regla || {};
@@ -337,10 +443,10 @@
         data: {
           labels: Object.keys(rules).length ? Object.keys(rules) : ['Sin observaciones'],
           datasets: [{
-            label: 'Alertas Activas',
+            label: 'Incidencias',
             data: Object.keys(rules).length ? Object.values(rules) : [0],
             backgroundColor: '#38bdf8',
-            borderRadius: 6
+            borderRadius: 8
           }]
         },
         options: {
@@ -355,6 +461,19 @@
       });
     }
 
+    function renderSireTable() {
+      document.getElementById('sire-table-body').innerHTML = allPurchases.map(p => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-3.5 px-3 font-bold text-white">${p.comprobante}</td>
+          <td class="py-3.5 px-3 text-slate-300">${p.proveedor.ruc} · ${p.proveedor.razon_social}</td>
+          <td class="py-3.5 px-3 text-slate-300">${p.moneda} ${p.base_imponible.toFixed(2)}</td>
+          <td class="py-3.5 px-3 font-bold text-emerald-400">${p.moneda} ${p.igv.toFixed(2)}</td>
+          <td class="py-3.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeStyles[p.nivel_riesgo]}">${p.nivel_riesgo}</span></td>
+          <td class="py-3.5 px-3 font-bold ${p.nivel_riesgo === 'VERDE' ? 'text-emerald-400' : 'text-rose-400'}">${p.accion_sire}</td>
+        </tr>
+      `).join('');
+    }
+
     function renderPurchases() {
       const q = (document.getElementById('search-input')?.value || '').toLowerCase();
       const filtered = allPurchases.filter(p => {
@@ -364,44 +483,44 @@
       });
 
       document.getElementById('purchases-list').innerHTML = filtered.map(p => `
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 space-y-4">
           <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div class="flex items-center gap-3">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeStyles[p.nivel_riesgo]}">${p.nivel_riesgo}</span>
-                <h3 class="font-bold text-white text-base">${p.comprobante} · ${p.proveedor.razon_social}</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${badgeStyles[p.nivel_riesgo]}">${p.nivel_riesgo}</span>
+                <h3 class="font-extrabold text-white text-base">${p.comprobante} · ${p.proveedor.razon_social}</h3>
               </div>
-              <p class="text-xs text-slate-400 mt-1">
+              <p class="text-xs text-slate-400 mt-1.5">
                 RUC: <strong class="text-slate-200">${p.proveedor.ruc}</strong> (${p.proveedor.estado} / ${p.proveedor.condicion}) ·
-                Fecha: ${p.fecha_emision} · Tipo: ${p.tipo_operacion}
+                Emisión: ${p.fecha_emision} · Operación: ${p.tipo_operacion}
               </p>
-              <div class="flex flex-wrap gap-2 mt-2 text-[11px]">
-                <span class="px-2 py-0.5 rounded ${p.sustentos.orden_compra ? 'bg-emerald-950 text-emerald-400' : 'bg-slate-800 text-slate-500'}">OC: ${p.sustentos.orden_compra ? 'Sí' : 'No'}</span>
-                <span class="px-2 py-0.5 rounded ${p.sustentos.guia_remision ? 'bg-emerald-950 text-emerald-400' : 'bg-slate-800 text-slate-500'}">Guía: ${p.sustentos.guia_remision ? 'Sí' : 'No'}</span>
-                <span class="px-2 py-0.5 rounded ${p.sustentos.acta_conformidad ? 'bg-emerald-950 text-emerald-400' : 'bg-slate-800 text-slate-500'}">Conformidad: ${p.sustentos.acta_conformidad ? 'Sí' : 'No'}</span>
-                <span class="px-2 py-0.5 rounded ${p.sustentos.evidencia_pago ? 'bg-emerald-950 text-emerald-400' : 'bg-slate-800 text-slate-500'}">Pago: ${p.sustentos.medio_pago}</span>
+              <div class="flex flex-wrap gap-2 mt-2.5 text-[11px] font-semibold">
+                <span class="px-2.5 py-0.5 rounded-lg ${p.sustentos.orden_compra ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/60' : 'bg-slate-800 text-slate-500'}">OC: ${p.sustentos.orden_compra ? 'Acreditada' : 'Faltante'}</span>
+                <span class="px-2.5 py-0.5 rounded-lg ${p.sustentos.guia_remision ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/60' : 'bg-slate-800 text-slate-500'}">Guía: ${p.sustentos.guia_remision ? 'Acreditada' : 'Faltante'}</span>
+                <span class="px-2.5 py-0.5 rounded-lg ${p.sustentos.acta_conformidad ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/60' : 'bg-slate-800 text-slate-500'}">Conformidad: ${p.sustentos.acta_conformidad ? 'Acreditada' : 'Faltante'}</span>
+                <span class="px-2.5 py-0.5 rounded-lg ${p.sustentos.evidencia_pago ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/60' : 'bg-slate-800 text-slate-500'}">Bancarización: ${p.sustentos.medio_pago}</span>
               </div>
             </div>
             <div class="text-right">
               <p class="text-xs text-slate-400">Base: ${p.moneda} ${p.base_imponible.toFixed(2)} | Total: ${p.moneda} ${p.importe_total.toFixed(2)}</p>
-              <p class="text-sm font-bold text-emerald-400">IGV: ${p.moneda} ${p.igv.toFixed(2)}</p>
+              <p class="text-base font-extrabold text-emerald-400">IGV Crédito: ${p.moneda} ${p.igv.toFixed(2)}</p>
               ${p.nivel_riesgo !== 'VERDE' ? `
-                <button onclick="remediatePurchase(${p.id})" class="mt-2 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold">
-                  Subsanar Sustento y Reevaluar
+                <button onclick="remediatePurchase(${p.id})" class="mt-2.5 px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow transition">
+                  Subsanar Expediente y Reevaluar
                 </button>
               ` : ''}
             </div>
           </div>
           <div class="space-y-2.5">
             ${p.alertas.map(a => `
-              <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5 text-xs space-y-1">
-                <div class="flex justify-between">
-                  <span class="font-bold text-slate-200">[${a.rule_id} · v${a.rule_version}] ${a.que_se_detecto}</span>
-                  <span class="px-2 py-0.5 rounded border ${badgeStyles[a.nivel_riesgo]} text-[11px]">${a.nivel_riesgo}</span>
+              <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 text-xs space-y-1.5">
+                <div class="flex justify-between items-center gap-2">
+                  <span class="font-bold text-slate-100">[${a.rule_id} · v${a.rule_version}] ${a.que_se_detecto}</span>
+                  <span class="px-2 py-0.5 rounded-md border ${badgeStyles[a.nivel_riesgo]} text-[10px] font-bold shrink-0">${a.nivel_riesgo}</span>
                 </div>
-                <p class="text-slate-400"><strong class="text-slate-300">Riesgo tributario:</strong> ${a.por_que_es_importante}</p>
+                <p class="text-slate-400"><strong class="text-slate-300">Impacto fiscal:</strong> ${a.por_que_es_importante}</p>
                 <p class="text-slate-400"><strong class="text-slate-300">Base legal:</strong> ${a.norma_criterio}</p>
-                <p class="text-sky-300"><strong class="text-slate-300">Acción recomendada:</strong> ${a.que_revisar}</p>
+                <p class="text-sky-300"><strong class="text-slate-300">Acción preventiva:</strong> ${a.que_revisar}</p>
               </div>
             `).join('')}
           </div>
@@ -411,18 +530,18 @@
 
     function renderSuppliers(suppliers) {
       document.getElementById('suppliers-list').innerHTML = suppliers.map(s => `
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
           <div>
             <p class="font-bold text-white text-sm">${s.razon_social}</p>
-            <p class="text-slate-400">RUC: ${s.ruc} · ${s.actividad_economica || 'Actividad comercial general'}</p>
+            <p class="text-slate-400">RUC: ${s.ruc} · ${s.actividad_economica || 'Actividad empresarial'}</p>
           </div>
           <div class="flex items-center gap-3">
-            <span class="px-2.5 py-1 rounded font-semibold ${s.estado_contribuyente === 'ACTIVO' && s.condicion_domicilio === 'HABIDO' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+            <span class="px-3 py-1 rounded-lg font-bold ${s.estado_contribuyente === 'ACTIVO' && s.condicion_domicilio === 'HABIDO' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">
               ${s.estado_contribuyente} / ${s.condicion_domicilio}
             </span>
             ${s.condicion_domicilio !== 'HABIDO' || s.estado_contribuyente !== 'ACTIVO' ? `
-              <button onclick="regularizeSupplier(${s.id})" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">
-                Simular Levantamiento SUNAT (ACTIVO / HABIDO)
+              <button onclick="regularizeSupplier(${s.id})" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">
+                Regularizar Condición SUNAT
               </button>
             ` : ''}
           </div>
@@ -432,9 +551,9 @@
 
     function renderAudits(audits) {
       document.getElementById('audit-list').innerHTML = audits.map(a => `
-        <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 flex justify-between gap-4">
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 flex justify-between gap-4">
           <span><strong class="text-emerald-400">[${a.accion}]</strong> ${a.detalle}</span>
-          <span class="text-slate-500 shrink-0">${a.regla_aplicada || 'SISTEMA'} · ${a.version_normativa || ''}</span>
+          <span class="text-slate-500 shrink-0 font-mono text-[11px]">${a.regla_aplicada || 'SISTEMA'} · ${a.version_normativa || ''}</span>
         </div>
       `).join('');
     }
@@ -447,6 +566,7 @@
       fd.append('tiene_evidencia_pago', 'true');
       fd.append('medio_pago_bancarizado', 'Transferencia Bancaria Subsanada');
       await fetch(`/api/purchases/${id}/remediate`, { method: 'POST', body: fd });
+      showToast('Expediente subsanado y reevaluado por el Motor IGV');
       await loadAllData();
     }
 
@@ -455,6 +575,7 @@
       fd.append('estado_contribuyente', 'ACTIVO');
       fd.append('condicion_domicilio', 'HABIDO');
       await fetch(`/api/suppliers/${id}/status`, { method: 'POST', body: fd });
+      showToast('Condición SUNAT actualizada y compras reevaluadas');
       await loadAllData();
     }
 
@@ -462,6 +583,7 @@
       e.preventDefault();
       await fetch('/api/purchases/upload', { method: 'POST', body: new FormData(e.target) });
       e.target.reset();
+      showToast('Comprobante XML/PDF procesado y auditado');
       switchTab('compras');
       await loadAllData();
     });
@@ -470,6 +592,7 @@
       e.preventDefault();
       await fetch('/api/purchases/manual', { method: 'POST', body: new FormData(e.target) });
       e.target.reset();
+      showToast('Operación registrada y evaluada');
       switchTab('compras');
       await loadAllData();
     });

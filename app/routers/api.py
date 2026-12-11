@@ -3,8 +3,9 @@ import io
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Optional
+import fitz
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from sqlmodel import Session, select
 from app.database.session import get_session
 from app.engine.estimators.impact_estimator import calculate_fiscal_summary
@@ -30,16 +31,7 @@ def list_companies(session: Session = Depends(get_session)) -> list[Company]:
 
 @router.get("/summary")
 def get_company_summary(company_id: int = 1, session: Session = Depends(get_session)) -> dict:
-    base = calculate_fiscal_summary(session, company_id)
-    alerts = session.exec(
-        select(ValidationResult).where(ValidationResult.company_id == company_id)
-    ).all()
-    by_rule: dict[str, int] = {}
-    for a in alerts:
-        if a.rule_id != "IGV-OK-000":
-            by_rule[a.rule_id] = by_rule.get(a.rule_id, 0) + 1
-    base["hallazgos_por_regla"] = by_rule
-    return base
+    return calculate_fiscal_summary(session, company_id)
 
 
 @router.get("/suppliers")
@@ -65,7 +57,6 @@ def update_supplier_status(
     session.add(supplier)
     session.commit()
 
-    # Reevaluar compras vinculadas a este proveedor
     purchases = session.exec(
         select(Purchase).where(Purchase.supplier_id == supplier.id)
     ).all()
@@ -86,6 +77,11 @@ def list_purchases(company_id: int = 1, session: Session = Depends(get_session))
         alerts = session.exec(
             select(ValidationResult).where(ValidationResult.purchase_id == p.id)
         ).all()
+        sire_status = (
+            "ACEPTAR EN RCE" if p.nivel_riesgo.value == "VERDE"
+            else "COMPLEMENTAR SUSTENTO" if p.nivel_riesgo.value == "AMARILLO"
+            else "EXCLUIR (RIESGO REPARO)"
+        )
         output.append(
             {
                 "id": p.id,
@@ -98,6 +94,7 @@ def list_purchases(company_id: int = 1, session: Session = Depends(get_session))
                 "tipo_operacion": p.tipo_operacion.value,
                 "descripcion_operacion": p.descripcion_operacion,
                 "nivel_riesgo": p.nivel_riesgo.value,
+                "accion_sire": sire_status,
                 "sustentos": {
                     "orden_compra": p.tiene_orden_compra,
                     "guia_remision": p.tiene_guia_remision,
@@ -245,6 +242,7 @@ def remediate_purchase_support(
     tiene_acta_conformidad: bool = Form(True),
     tiene_evidencia_pago: bool = Form(True),
     medio_pago_bancarizado: str = Form("Transferencia Bancaria Subsanada"),
+    comentario_contador: str = Form("Expediente subsanado y verificado antes de cierre SIRE."),
     session: Session = Depends(get_session),
 ) -> dict:
     purchase = session.get(Purchase, purchase_id)
@@ -256,14 +254,16 @@ def remediate_purchase_support(
     purchase.tiene_acta_conformidad = tiene_acta_conformidad
     purchase.tiene_evidencia_pago = tiene_evidencia_pago
     purchase.medio_pago_bancarizado = medio_pago_bancarizado
+    purchase.revisado_por_contador = True
     session.add(purchase)
     session.commit()
 
     findings = evaluate_purchase(session, purchase)
     for f in findings:
+        f.comentario_contador = comentario_contador
         if f.rule_id == "IGV-OK-000":
             f.estado_accion = AlertActionStatus.SUBSANADO
-            session.add(f)
+        session.add(f)
     session.commit()
     session.refresh(purchase)
 
@@ -280,23 +280,82 @@ def export_preventive_report(company_id: int = 1, session: Session = Depends(get
     writer.writerow([
         "ID", "Fecha Emision", "Comprobante", "RUC Proveedor", "Razon Social",
         "Estado SUNAT", "Domicilio", "Tipo Operacion", "Moneda",
-        "Base Imponible", "IGV", "Total", "Semaforo Preventivo", "Medio Pago"
+        "Base Imponible", "IGV", "Total", "Semaforo Preventivo", "Dictamen Pre-SIRE", "Medio Pago"
     ])
     for p in purchases:
         s = session.get(Supplier, p.supplier_id) if p.supplier_id else None
+        sire = "ACEPTAR" if p.nivel_riesgo.value == "VERDE" else ("COMPLEMENTAR" if p.nivel_riesgo.value == "AMARILLO" else "EXCLUIR")
         writer.writerow([
             p.id, p.fecha_emision, f"{p.serie}-{p.numero}",
             s.ruc if s else "", s.razon_social if s else "",
             s.estado_contribuyente if s else "", s.condicion_domicilio if s else "",
             p.tipo_operacion.value, p.moneda,
             p.base_imponible, p.igv, p.importe_total,
-            p.nivel_riesgo.value, p.medio_pago_bancarizado or "SIN SUSTENTO"
+            p.nivel_riesgo.value, sire, p.medio_pago_bancarizado or "SIN SUSTENTO"
         ])
     output.seek(0)
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=Papel_Trabajo_Preventivo_IGV_FiscalCheck360.csv"},
+        headers={"Content-Disposition": "attachment; filename=Papel_Trabajo_PreSIRE_FiscalCheck360.csv"},
+    )
+
+
+@router.get("/export/dictamen.pdf")
+def export_executive_pdf(company_id: int = 1, session: Session = Depends(get_session)):
+    """Genera el Dictamen Ejecutivo PDF de Auditoria Preventiva del Credito Fiscal."""
+    company = session.get(Company, company_id)
+    summary = calculate_fiscal_summary(session, company_id)
+    purchases = session.exec(
+        select(Purchase).where(Purchase.company_id == company_id).order_by(Purchase.fecha_emision)
+    ).all()
+
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)  # A4
+
+    # Encabezado corporativo
+    page.draw_rect(fitz.Rect(0, 0, 595, 85), color=(0.04, 0.12, 0.22), fill=(0.04, 0.12, 0.22))
+    page.insert_text((40, 38), "FISCALCHECK 360 — DICTAMEN PREVENTIVO DE CREDITO FISCAL (IGV)", fontsize=13, color=(1, 1, 1))
+    page.insert_text((40, 58), f"Contribuyente: {company.razon_social if company else 'MYPE'} | RUC: {company.ruc if company else ''}", fontsize=9, color=(0.75, 0.85, 0.95))
+    page.insert_text((40, 72), f"Fecha de Emision: {datetime.now().strftime('%d/%m/%Y %H:%M')} | Normativa: TUO Ley IGV & Ley 28194 (v2026.1)", fontsize=8, color=(0.6, 0.8, 0.7))
+
+    y = 115
+    page.insert_text((40, y), "1. RESUMEN EJECUTIVO DE EXPOSICION TRIBUTARIA", fontsize=11, color=(0.05, 0.15, 0.3))
+    y += 20
+    metrics = [
+        f"• IGV Total Evaluado en el Periodo: S/ {summary['igv_total_evaluado']:.2f} ({summary['total_operaciones']} comprobantes)",
+        f"• Credito Fiscal Protegido (Conforme): S/ {summary['igv_credito_protegido']:.2f} ({summary['porcentaje_proteccion']}%)",
+        f"• IGV en Riesgo Critico de Reparo SUNAT: S/ {summary['igv_riesgo_critico_reparo']:.2f}",
+        f"• Multa Evitada (Art. 178 num. 1 CT + Gradualidad 95%): S/ {summary['ahorro_preventivo_gradualidad']:.2f}",
+    ]
+    for m in metrics:
+        page.insert_text((48, y), m, fontsize=9.5, color=(0.15, 0.15, 0.15))
+        y += 16
+
+    y += 14
+    page.insert_text((40, y), "2. DETALLE DE OPERACIONES EVALUADAS Y DICTAMEN PRE-SIRE", fontsize=11, color=(0.05, 0.15, 0.3))
+    y += 20
+
+    for p in purchases:
+        if y > 760:
+            page = doc.new_page(width=595, height=842)
+            y = 50
+        s = session.get(Supplier, p.supplier_id) if p.supplier_id else None
+        color_tag = (0.05, 0.55, 0.3) if p.nivel_riesgo.value == "VERDE" else ((0.8, 0.5, 0.0) if p.nivel_riesgo.value == "AMARILLO" else (0.8, 0.15, 0.2))
+        page.insert_text((45, y), f"[{p.nivel_riesgo.value}] {p.serie}-{p.numero} | RUC {s.ruc if s else '-'} - {s.razon_social[:38] if s else '-'}", fontsize=9, color=color_tag)
+        y += 13
+        page.insert_text((55, y), f"Fecha: {p.fecha_emision} | Base: S/ {p.base_imponible} | IGV: S/ {p.igv} | Total: S/ {p.importe_total}", fontsize=8.5, color=(0.25, 0.25, 0.25))
+        y += 18
+
+    y += 20
+    page.insert_text((40, min(y, 790)), "Documento generado automaticamente por FiscalCheck 360 — Control Preventivo antes de anotacion en RCE (SIRE).", fontsize=8, color=(0.45, 0.45, 0.45))
+
+    pdf_bytes = doc.tobytes()
+    doc.close()
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": "attachment; filename=Dictamen_Preventivo_IGV_FiscalCheck360.pdf"},
     )
 
 
