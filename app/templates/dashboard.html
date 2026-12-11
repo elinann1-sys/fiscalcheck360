@@ -14,7 +14,7 @@
 <body class="bg-[#060B19] text-slate-100 min-h-screen antialiased">
 
   <!-- TOAST DE NOTIFICACIÓN -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-5 py-3.5 rounded-xl shadow-2xl text-xs font-bold border">
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden px-5 py-3.5 rounded-xl shadow-2xl text-xs font-bold border">
     <span id="toast-msg">Operación procesada</span>
   </div>
 
@@ -50,7 +50,7 @@
           <label class="block text-slate-300 font-semibold mb-1">Actividad Económica Principal</label>
           <input type="text" name="actividad_economica" value="Comercio y servicios MYPE - Trujillo" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
         </div>
-        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition">Registrar Empresa y Activar Entorno</button>
+        <button type="submit" id="btn-submit-company" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition">Registrar Empresa y Activar Entorno</button>
       </form>
     </div>
   </div>
@@ -458,10 +458,10 @@
     function showToast(msg, isError = false) {
       const t = document.getElementById('toast');
       document.getElementById('toast-msg').textContent = msg;
-      t.className = 'fixed bottom-5 right-5 z-50 px-5 py-3.5 rounded-xl shadow-2xl text-xs font-bold border ' +
+      t.className = 'fixed bottom-5 right-5 z-[60] px-5 py-3.5 rounded-xl shadow-2xl text-xs font-bold border ' +
         (isError ? 'bg-rose-600 text-white border-rose-400' : 'bg-emerald-600 text-white border-emerald-400');
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 4500);
+      setTimeout(() => t.classList.add('hidden'), 5000);
     }
 
     function autoCalcIGV() {
@@ -471,18 +471,29 @@
       document.getElementById('m-total').value = +(base + igv).toFixed(2);
     }
 
+    function renderCompanySelectors() {
+      const opts = allCompanies.map(c =>
+        `<option value="${c.id}" ${Number(c.id) === Number(activeCompanyId) ? 'selected' : ''}>${c.ruc} · ${c.razon_social}</option>`
+      ).join('');
+      const loginSel = document.getElementById('login-company');
+      const headerSel = document.getElementById('header-company-select');
+      if (loginSel) loginSel.innerHTML = opts;
+      if (headerSel) {
+        headerSel.innerHTML = opts;
+        headerSel.value = String(activeCompanyId);
+      }
+      updateExportLinks();
+    }
+
     async function loadCompanies() {
       try {
-        const res = await fetch('/api/companies');
+        const res = await fetch('/api/companies?_=' + Date.now());
         if (!res.ok) return;
         allCompanies = await res.json();
-        if (!allCompanies.some(c => c.id === activeCompanyId) && allCompanies.length) {
-          activeCompanyId = allCompanies[0].id;
+        if (!allCompanies.some(c => Number(c.id) === Number(activeCompanyId)) && allCompanies.length) {
+          activeCompanyId = Number(allCompanies[0].id);
         }
-        const opts = allCompanies.map(c => `<option value="${c.id}" ${c.id === activeCompanyId ? 'selected' : ''}>${c.ruc} · ${c.razon_social}</option>`).join('');
-        document.getElementById('login-company').innerHTML = opts;
-        document.getElementById('header-company-select').innerHTML = opts;
-        updateExportLinks();
+        renderCompanySelectors();
       } catch (err) {
         console.error('Error cargando empresas:', err);
       }
@@ -495,15 +506,21 @@
       if (csvBtn) csvBtn.href = '/api/export/report.csv?company_id=' + activeCompanyId;
     }
 
-    function openCompanyModal() { document.getElementById('company-modal').classList.remove('hidden'); }
-    function closeCompanyModal() { document.getElementById('company-modal').classList.add('hidden'); }
+    function openCompanyModal() {
+      document.getElementById('company-modal').classList.remove('hidden');
+    }
+    function closeCompanyModal() {
+      document.getElementById('company-modal').classList.add('hidden');
+    }
 
     function openRemediateModal(purchaseId, comprobante) {
       document.getElementById('rem-purchase-id').value = purchaseId;
       document.getElementById('rem-subtitle').textContent = 'Expediente: ' + comprobante;
       document.getElementById('remediate-modal').classList.remove('hidden');
     }
-    function closeRemediateModal() { document.getElementById('remediate-modal').classList.add('hidden'); }
+    function closeRemediateModal() {
+      document.getElementById('remediate-modal').classList.add('hidden');
+    }
 
     async function changeActiveCompany(newId) {
       activeCompanyId = Number(newId);
@@ -522,8 +539,7 @@
       }
       localStorage.setItem('fc360_user', role);
       document.getElementById('active-user-label').textContent = role;
-      document.getElementById('header-company-select').value = activeCompanyId;
-      updateExportLinks();
+      renderCompanySelectors();
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
       await loadAllData();
@@ -556,11 +572,12 @@
 
     async function loadAllData() {
       try {
+        const ts = Date.now();
         const [summaryRes, purchasesRes, suppliersRes, auditRes] = await Promise.all([
-          fetch('/api/summary?company_id=' + activeCompanyId),
-          fetch('/api/purchases?company_id=' + activeCompanyId),
-          fetch('/api/suppliers?company_id=' + activeCompanyId),
-          fetch('/api/audit-logs?company_id=' + activeCompanyId)
+          fetch('/api/summary?company_id=' + activeCompanyId + '&_=' + ts),
+          fetch('/api/purchases?company_id=' + activeCompanyId + '&_=' + ts),
+          fetch('/api/suppliers?company_id=' + activeCompanyId + '&_=' + ts),
+          fetch('/api/audit-logs?company_id=' + activeCompanyId + '&_=' + ts)
         ]);
         const summary = await summaryRes.json();
         allPurchases = await purchasesRes.json();
@@ -694,7 +711,7 @@
       const res = await fetch('/api/purchases/' + id + '/remediate', { method: 'POST', body: fd });
       if (!res.ok) { showToast('No se pudo subsanar el expediente', true); return; }
       closeRemediateModal();
-      showToast('Sustento registrado y compra reevaluada');
+      showToast('✓ Sustento registrado y compra reevaluada');
       await loadAllData();
     });
 
@@ -703,16 +720,15 @@
       fd.append('estado_contribuyente', 'ACTIVO');
       fd.append('condicion_domicilio', 'HABIDO');
       await fetch('/api/suppliers/' + id + '/status', { method: 'POST', body: fd });
-      showToast('Condición del proveedor actualizada');
+      showToast('✓ Condición del proveedor actualizada');
       await loadAllData();
     }
 
     document.getElementById('new-company-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = e.target.querySelector('button[type="submit"]');
-      const origText = btn.textContent;
+      const btn = document.getElementById('btn-submit-company');
       btn.disabled = true;
-      btn.textContent = 'Registrando empresa...';
+      btn.textContent = 'Registrando...';
       try {
         const res = await fetch('/api/companies', { method: 'POST', body: new FormData(e.target) });
         const data = await res.json();
@@ -720,18 +736,31 @@
           showToast(data.detail || 'Error al registrar empresa', true);
           return;
         }
+        // 1. Cerrar modal inmediatamente y limpiar formulario
         e.target.reset();
         closeCompanyModal();
-        activeCompanyId = data.id;
+
+        // 2. Actualizar lista local de empresas y activar la nueva
+        const idx = allCompanies.findIndex(c => Number(c.id) === Number(data.id));
+        if (idx >= 0) {
+          allCompanies[idx] = data;
+        } else {
+          allCompanies.push(data);
+        }
+        activeCompanyId = Number(data.id);
         localStorage.setItem('fc360_company_id', activeCompanyId);
-        await loadCompanies();
+        renderCompanySelectors();
+
+        // 3. Mostrar confirmación visible al usuario
+        showToast('✓ Empresa ' + data.razon_social + ' registrada y activada');
+
+        // 4. Sincronizar panel de la nueva empresa
         await loadAllData();
-        showToast('Empresa ' + data.razon_social + ' creada y activada');
       } catch (err) {
         showToast('Error de conexión con el servidor', true);
       } finally {
         btn.disabled = false;
-        btn.textContent = origText;
+        btn.textContent = 'Registrar Empresa y Activar Entorno';
       }
     });
 
@@ -752,7 +781,7 @@
         fb.innerHTML = '<p class="font-bold text-emerald-400">Procesados: ' + data.procesados.length + ' comprobante(s)</p>' +
           data.procesados.map(item => '<p class="text-slate-300">• ' + item.archivo + ' → ' + item.comprobante + ' [' + item.nivel_riesgo + '] · Confianza: ' + item.confianza_extraccion + '%</p>').join('');
         e.target.reset();
-        showToast('Carga documental procesada correctamente');
+        showToast('✓ Carga documental procesada correctamente');
         await loadAllData();
       } catch (err) {
         showToast('Error al subir archivo', true);
@@ -778,7 +807,7 @@
           return;
         }
         e.target.reset();
-        showToast('Operación registrada y evaluada [' + data.nivel_riesgo + ']');
+        showToast('✓ Operación registrada y evaluada [' + data.nivel_riesgo + ']');
         switchTab('compras');
         await loadAllData();
       } catch (err) {
