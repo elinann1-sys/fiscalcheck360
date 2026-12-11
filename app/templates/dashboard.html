@@ -118,8 +118,13 @@
         </div>
 
         <div>
-          <label class="block text-slate-300 font-semibold mb-1">Empresa Auditada (Multiempresa)</label>
-          <select id="login-company" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-semibold"></select>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-slate-300 font-semibold">Empresa Auditada (Multiempresa)</label>
+            <button type="button" onclick="loadCompanies(true)" class="text-[11px] text-emerald-400 hover:underline font-semibold">↻ Actualizar lista</button>
+          </div>
+          <select id="login-company" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-semibold">
+            <option value="">Cargando empresas...</option>
+          </select>
         </div>
 
         <div>
@@ -437,6 +442,25 @@
       PENDIENTE: 'bg-slate-700 text-slate-300 border-slate-600'
     };
 
+    function getSavedCustomCompanies() {
+      try {
+        return JSON.parse(localStorage.getItem('fc360_custom_companies') || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCustomCompany(comp) {
+      const list = getSavedCustomCompanies();
+      const idx = list.findIndex(c => c.ruc === comp.ruc);
+      if (idx >= 0) {
+        list[idx] = comp;
+      } else {
+        list.push(comp);
+      }
+      localStorage.setItem('fc360_custom_companies', JSON.stringify(list));
+    }
+
     function checkRucInput(inputEl, hintId) {
       const val = inputEl.value.trim();
       const hint = document.getElementById(hintId);
@@ -477,7 +501,10 @@
       ).join('');
       const loginSel = document.getElementById('login-company');
       const headerSel = document.getElementById('header-company-select');
-      if (loginSel) loginSel.innerHTML = opts;
+      if (loginSel) {
+        loginSel.innerHTML = opts || '<option value="1">20601234567 · INVERSIONES TEXTILES DEL NORTE S.A.C.</option>';
+        loginSel.value = String(activeCompanyId);
+      }
       if (headerSel) {
         headerSel.innerHTML = opts;
         headerSel.value = String(activeCompanyId);
@@ -485,15 +512,39 @@
       updateExportLinks();
     }
 
-    async function loadCompanies() {
+    async function syncMissingCompaniesToBackend(serverList) {
+      const customList = getSavedCustomCompanies();
+      for (const localComp of customList) {
+        const existsOnServer = serverList.some(s => s.ruc === localComp.ruc);
+        if (!existsOnServer) {
+          try {
+            const fd = new FormData();
+            fd.append('ruc', localComp.ruc);
+            fd.append('razon_social', localComp.razon_social);
+            fd.append('regimen_tributario', localComp.regimen_tributario || 'RMT - Régimen MYPE Tributario');
+            fd.append('actividad_economica', localComp.actividad_economica || 'Comercio y servicios MYPE - Trujillo');
+            const res = await fetch('/api/companies', { method: 'POST', body: fd });
+            if (res.ok) {
+              const created = await res.json();
+              serverList.push(created);
+            }
+          } catch {}
+        }
+      }
+      return serverList;
+    }
+
+    async function loadCompanies(notify = false) {
       try {
-        const res = await fetch('/api/companies?_=' + Date.now());
-        if (!res.ok) return;
-        allCompanies = await res.json();
+        const res = await fetch('/api/companies?_=' + Date.now(), { cache: 'no-store' });
+        let serverList = res.ok ? await res.json() : [];
+        allCompanies = await syncMissingCompaniesToBackend(serverList);
+
         if (!allCompanies.some(c => Number(c.id) === Number(activeCompanyId)) && allCompanies.length) {
           activeCompanyId = Number(allCompanies[0].id);
         }
         renderCompanySelectors();
+        if (notify) showToast('✓ Lista actualizada (' + allCompanies.length + ' empresas disponibles)');
       } catch (err) {
         console.error('Error cargando empresas:', err);
       }
@@ -545,10 +596,11 @@
       await loadAllData();
     }
 
-    function logoutApp() {
+    async function logoutApp() {
       localStorage.removeItem('fc360_user');
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
+      await loadCompanies(false);
     }
 
     function switchTab(tabId) {
@@ -574,10 +626,10 @@
       try {
         const ts = Date.now();
         const [summaryRes, purchasesRes, suppliersRes, auditRes] = await Promise.all([
-          fetch('/api/summary?company_id=' + activeCompanyId + '&_=' + ts),
-          fetch('/api/purchases?company_id=' + activeCompanyId + '&_=' + ts),
-          fetch('/api/suppliers?company_id=' + activeCompanyId + '&_=' + ts),
-          fetch('/api/audit-logs?company_id=' + activeCompanyId + '&_=' + ts)
+          fetch('/api/summary?company_id=' + activeCompanyId + '&_=' + ts, { cache: 'no-store' }),
+          fetch('/api/purchases?company_id=' + activeCompanyId + '&_=' + ts, { cache: 'no-store' }),
+          fetch('/api/suppliers?company_id=' + activeCompanyId + '&_=' + ts, { cache: 'no-store' }),
+          fetch('/api/audit-logs?company_id=' + activeCompanyId + '&_=' + ts, { cache: 'no-store' })
         ]);
         const summary = await summaryRes.json();
         allPurchases = await purchasesRes.json();
@@ -736,11 +788,10 @@
           showToast(data.detail || 'Error al registrar empresa', true);
           return;
         }
-        // 1. Cerrar modal inmediatamente y limpiar formulario
+        saveCustomCompany(data);
         e.target.reset();
         closeCompanyModal();
 
-        // 2. Actualizar lista local de empresas y activar la nueva
         const idx = allCompanies.findIndex(c => Number(c.id) === Number(data.id));
         if (idx >= 0) {
           allCompanies[idx] = data;
@@ -751,10 +802,7 @@
         localStorage.setItem('fc360_company_id', activeCompanyId);
         renderCompanySelectors();
 
-        // 3. Mostrar confirmación visible al usuario
         showToast('✓ Empresa ' + data.razon_social + ' registrada y activada');
-
-        // 4. Sincronizar panel de la nueva empresa
         await loadAllData();
       } catch (err) {
         showToast('Error de conexión con el servidor', true);
@@ -831,7 +879,7 @@
     });
 
     (async () => {
-      await loadCompanies();
+      await loadCompanies(false);
       if (localStorage.getItem('fc360_user')) { await enterApp(); }
     })();
   </script>
